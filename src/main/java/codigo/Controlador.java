@@ -66,6 +66,7 @@ public class Controlador {
         vista.getBtnEjecutar().addActionListener(e -> {
             analizadorLexico();
             vista.printConsola("Ejecutando...");
+            ejecutarCompilacion();
             vista.printConsola("da clic para ver la tabla de símbolos");
         });
 
@@ -136,8 +137,11 @@ public class Controlador {
         AnalizadorSemantico semantico = new AnalizadorSemantico();
 
         // 3. Sintáctico
-        // AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
+         AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
 
-        // sintactico.analizar();
+         sintactico.analizar();
+         System.out.println(sintactico.getpilaSemantica());
+         vista.printConsola(sintactico.getpilaSemantica());
+         
 }
 }

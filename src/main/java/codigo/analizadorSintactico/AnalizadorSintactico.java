@@ -18,26 +18,46 @@ public class AnalizadorSintactico {
     // Pilas
     private Stack<String> pila = new Stack<>();
     private Stack<Atributos> pilaSemantica = new Stack<>();
-
+    
+    private String resultadoFinal = "";
     public AnalizadorSintactico(ArrayList<Token> tokens, AnalizadorSemantico semantica) {
         this.tokens = tokens;
         this.semantica = semantica;
     }
-
-    public boolean analizar(String entrada) {
+//argumento String "entrada" removido: en ningun momento es usado.
+    public boolean analizar() {
         boolean error = false;
 
         pos = 0;
         pila.clear();
         pilaSemantica.clear(); 
         pila.push("$");
-        pila.push("0");
-        estado = "0";
+        //estados con q para que se identifiquen en la tablA
+        pila.push("q0");
+        estado = "q0";
 
         while (pos < tokens.size()) {
 
             Token tokenActual = tokens.get(pos);
-            String token = tokenActual.tipo; 
+            String token;
+            switch (tokenActual.tipo) {
+                case "PALABRA_RESERVADA":
+                    token = tokenActual.valor; // "INICIO", "FIN", "DONDE", etc.
+                    break;
+                case "NUMERO":
+                    token = "num";
+                    break;
+                case "STRING":
+                    token = "cad";
+                    break;
+                case "VARIABLE":
+                case "METODO":
+                    token = "id";
+                    break;
+                default:
+                    token = tokenActual.valor; // operadores, delimitadores: usar el valor directo
+                    break;
+            }
 
             String resultado = tablaTransiciones.getTransition(estado, token);
 
@@ -50,7 +70,7 @@ public class AnalizadorSintactico {
             resultado = resultado.toLowerCase(); // Siempre va a ser d, r o numero
 
             if (resultado.matches("^d\\d+$")) { // DESPLAZAMIENTO
-                String numeros = resultado.substring(1);
+                String numeros ="q"+ resultado.substring(1);
                 
                 // Pila sintactica
                 pila.push(token); 
@@ -97,7 +117,7 @@ public class AnalizadorSintactico {
                 pila.push(gotoResult);
                 estado = gotoResult;
                 
-            } else if (resultado.equals("ok")) { 
+            } else if (resultado.equalsIgnoreCase("ok")) { 
                 break;
             } else {
                 error = true;
@@ -106,6 +126,26 @@ public class AnalizadorSintactico {
             }
         }
 
-        return error;
+        if (!error) {
+        // Cuando termina ok, el tope de la pila semántica es el resultado raíz
+        if (!pilaSemantica.isEmpty()) {
+            resultadoFinal = pilaSemantica.peek().toString();
+        }
+    } else {
+        resultadoFinal = "Error sintáctico en token: " + 
+            (pos < tokens.size() ? tokens.get(pos).valor + " (línea " + tokens.get(pos).linea + ")" : "fin de entrada");
+    }
+    
+    return error;
+}
+     public String getpila(){
+        String aux=" ";
+        for (int i = 0; i < pila.size(); i++) {
+           aux=aux+pila.get(i);
+        }
+        return aux;
+    }
+    public String getpilaSemantica(){
+        return resultadoFinal;
     }
 }

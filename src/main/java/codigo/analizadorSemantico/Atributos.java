@@ -41,4 +41,14 @@ public class Atributos {
             this.tipo = ""; // Palabras reservadas, operadores, delimitadores
         }
     }
+    
+    @Override
+    public String toString(){
+        String aux= "----Atributos--- \n"+
+                "Tipo: "+this.tipo+"\n"+
+                "Valor: "+this.valor+"\n"+
+                "Columna: "+this.columna+"\n"+
+                "-----------------------";
+        return aux;
+    }
 }
