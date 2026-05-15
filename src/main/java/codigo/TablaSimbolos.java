@@ -1,10 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package codigo;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Stack;
 
 /**
@@ -12,11 +9,20 @@ import java.util.Stack;
  * @author edwin
  */
 
+;
+
 public class TablaSimbolos {
 
     private final Stack<HashMap<String, Simbolo>> pilaAmbitos = new Stack<>();
+    public TablaSimbolos padre; // Enlace al ámbito superior (para herencia de TS)
 
     public TablaSimbolos() {
+        this.padre = null;
+        entrarBloque();
+    }
+
+    public TablaSimbolos(TablaSimbolos padre) {
+        this.padre = padre;
         entrarBloque();
     }
 
@@ -26,26 +32,55 @@ public class TablaSimbolos {
 
     public void salirBloque() {
         if (pilaAmbitos.size() > 1) {
-            pilaAmbitos.pop(); 
+            pilaAmbitos.pop();
         } else {
-            //ERRORALBERTO
+            System.err.println("Error interno: Intento de salir del ámbito global.");
         }
     }
 
-    private final HashMap<String, Simbolo> tabla = new HashMap<>();
-
     public boolean insertar(String nombre, String tipo, String rol, int linea, int columna) {
-        if (tabla.containsKey(nombre)) {
-            return false; 
+        HashMap<String, Simbolo> ambitoActual = pilaAmbitos.peek();
+        if (ambitoActual.containsKey(nombre)) {
+            return false;
         }
-        
-        Simbolo nuevoSimbolo = new Simbolo(nombre, tipo, null, rol, linea, columna, false);
-        tabla.put(nombre, nuevoSimbolo);
+
+        Simbolo nuevoSimbolo = new Simbolo(
+                nombre, tipo, null, rol, null, null, linea, columna, false);
+        ambitoActual.put(nombre, nuevoSimbolo);
+        return true;
+    }
+
+    public boolean insertarMetodo(String nombre, List<String> params, String ret_tipo, int linea, int columna) {
+        HashMap<String, Simbolo> ambitoActual = pilaAmbitos.peek();
+        if (ambitoActual.containsKey(nombre)) {
+            return false;
+        }
+
+        Simbolo nuevoSimbolo = new Simbolo(
+                nombre, null, null, "metodo", params, ret_tipo, linea, columna, false);
+        ambitoActual.put(nombre, nuevoSimbolo);
         return true;
     }
 
     public Simbolo buscar(String nombre) {
-        return tabla.get(nombre);
+        // Buscar desde el ámbito más interno al más externo en esta tabla
+        for (int i = pilaAmbitos.size() - 1; i >= 0; i--) {
+            HashMap<String, Simbolo> ambito = pilaAmbitos.get(i);
+            if (ambito.containsKey(nombre)) {
+                return ambito.get(nombre);
+            }
+        }
+        
+        // Si no está, buscar en la tabla padre (si existe)
+        if (padre != null) {
+            return padre.buscar(nombre);
+        }
+        
+        return null;
+    }
+
+    public Simbolo buscarEnAmbitoActual(String nombre) {
+        return pilaAmbitos.peek().get(nombre);
     }
 
     public boolean actualizarValor(String nombre, Object nuevoValor) {
@@ -60,27 +95,27 @@ public class TablaSimbolos {
 
     public static class Simbolo {
         public String nombre;
-        public String tipo;       
-        public Object valor;      
-        public String rol;        
-        
-        public int linea;         
-        public int columna;       
+        public String tipo;      // variables
+        public Object valor;
+        public String rol;       // variable o metodo
+        public List<String> params; // metodos
+        public String ret_tipo;  // metodos
+        public int linea;
+        public int columna;
         public boolean inicializada;
 
-        public Simbolo(String nombre, String tipo, Object valor, String rol, int linea, int columna, boolean inicializada) {
+        public Simbolo(String nombre, String tipo, Object valor, String rol,
+                       List<String> params, String ret_tipo,
+                       int linea, int columna, boolean inicializada) {
             this.nombre = nombre;
-            this.tipo = tipo; // Int, String.
+            this.tipo = tipo;
             this.valor = valor;
-            this.rol = rol; // Metodo, variable, etc.
+            this.rol = rol;
+            this.params = params;
+            this.ret_tipo = ret_tipo;
             this.linea = linea;
             this.columna = columna;
             this.inicializada = inicializada;
-        }
-
-        @Override
-        public String toString() {
-            return String.format("Simbolo[Nombre: %s, Tipo: %s, Rol: %s, Valor: %s, Inicializada: %b, Ubicación: Línea %d, Col %d]", nombre, tipo, valor, rol, inicializada, linea, columna);
         }
     }
 }
