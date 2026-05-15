@@ -10,172 +10,169 @@ public class AnalizadorLexico {
     private TablaSimbolos tablaSimbolos = new TablaSimbolos();
 
     public ArrayList<Token> analizar(String entrada) {
-    tokens.clear();
-    cadena = entrada;
-    pos = 0;
+        tokens.clear();
+        cadena = entrada;
+        pos = 0;
 
-    while (pos < cadena.length()) {
+        while (pos < cadena.length()) {
 
-        int inicio = pos; 
-        int[] posInicial = obtenerPosicion(inicio);
-        int lineaInicio = posInicial[0];
-        int columnaInicio = posInicial[1];
+            int inicio = pos; 
 
-        char c = cadena.charAt(pos);
-        String s = String.valueOf(c);
+            char c = cadena.charAt(pos);
+            String s = String.valueOf(c);
 
-        if (Defs.ESPACIO.matcher(s).matches()) {
-            pos++;
-            continue;
+            if (Defs.ESPACIO.matcher(s).matches()) {
+                pos++;
+                continue;
+            }
+
+            switch (clasificarCaracter(c)) {
+
+                case "L":
+                    procesarTextoGeneral(inicio);
+                    break;
+
+                case "D":
+                    procesarNumero(inicio);
+                    break;
+
+                case "DEL":
+                    tokens.add(new Token("DELIMITADOR", s, inicio, 1));
+                    pos++;
+                    break;
+
+                case "DP":
+                    tokens.add(new Token("ASIGNACION", ":", inicio, 1));
+                    pos++;
+                    break;
+
+                case "MENOR":
+                    procesarMenor(inicio);
+                    break;
+
+                case "MAYOR":
+                    procesarMayor(inicio);
+                    break;
+
+                case "OP_ARIT":
+                    tokens.add(new Token("OPERADOR", s, inicio, 1));
+                    pos++;
+                    break;
+
+                case "COM":
+                    procesarComentario(); // no genera token
+                    break;
+
+                case "STR":
+                    procesarString(inicio);
+                    break;
+
+                default:
+                    tokens.add(new Token("ERROR", s, inicio, 1));
+                    pos++;
+            }
         }
 
-        switch (clasificarCaracter(c)) {
+        return tokens;
+    }
 
-            case "L":
-                procesarTextoGeneral(inicio, lineaInicio, columnaInicio);
-                break;
+    private void procesarString(int inicio) {
+        pos++; // saltar '
 
-            case "D":
-                procesarNumero(inicio, lineaInicio, columnaInicio);
-                break;
+        StringBuilder sb = new StringBuilder();
+        boolean cerrada = false;
 
-            case "DEL":
-                tokens.add(new Token("DELIMITADOR", s, inicio, 1, lineaInicio, columnaInicio));
+        while (pos < cadena.length()) {
+            char c = cadena.charAt(pos);
+
+            if (c == '\'') {
                 pos++;
+                cerrada = true;
                 break;
+            }
 
-            case "DP":
-                tokens.add(new Token("ASIGNACION", ":", inicio, 1, lineaInicio, columnaInicio));
-                pos++;
-                break;
-
-            case "MENOR":
-                procesarMenor(inicio, lineaInicio, columnaInicio);
-                break;
-
-            case "MAYOR":
-                procesarMayor(inicio, lineaInicio, columnaInicio);
-                break;
-
-            case "OP_ARIT":
-                tokens.add(new Token("OPERADOR", s, inicio, 1, lineaInicio, columnaInicio));
-                pos++;
-                break;
-
-            case "COM":
-                procesarComentario(); // no genera token
-                break;
-
-            case "STR":
-                procesarString(inicio, lineaInicio, columnaInicio);
-                break;
-
-            default:
-                tokens.add(new Token("ERROR", s, inicio, 1, lineaInicio, columnaInicio));
-                pos++;
-        }
-    }
-
-    return tokens;
-}
-
-    private void procesarString(int inicio, int lineaInicio, int columnaInicio) {
-    pos++; // saltar '
-
-    StringBuilder sb = new StringBuilder();
-    boolean cerrada = false;
-
-    while (pos < cadena.length()) {
-        char c = cadena.charAt(pos);
-
-        if (c == '\'') {
-            pos++;
-            cerrada = true;
-            break;
-        }
-
-        sb.append(c);
-        pos++;
-    }
-
-    if (cerrada) {
-        tokens.add(new Token("STRING", sb.toString(), inicio, pos - inicio, lineaInicio, columnaInicio));
-    } else {
-        tokens.add(new Token("ERROR", sb.toString(), inicio, pos - inicio, lineaInicio, columnaInicio));
-    }
-}
-
-private void procesarTextoGeneral(int inicio, int lineaInicio, int columnaInicio) {
-    StringBuilder sb = new StringBuilder();
-
-    while (pos < cadena.length()) {
-        char c = cadena.charAt(pos);
-        String s = String.valueOf(c);
-
-        boolean esLetra = Defs.L.matcher(s).matches();
-        boolean esDigito = Defs.D.matcher(s).matches();
-
-        if (!esLetra && !esDigito) break;
-
-        sb.append(c);
-        pos++;
-    }
-
-    String lexema = sb.toString();
-
-    if (Defs.PALABRAS_RESERVADAS.contains(lexema)) {
-        tokens.add(new Token("PALABRA_RESERVADA", lexema, inicio, pos - inicio, lineaInicio, columnaInicio));
-    } else {
-        procesarIdentificador(lexema, inicio, lineaInicio, columnaInicio);
-    }
-}
-
-private void procesarIdentificador(String lexema, int inicio, int lineaInicio, int columnaInicio) {
-    if (lexema.startsWith("_")) {
-        tokens.add(new Token("VARIABLE", lexema, inicio, lexema.length(), lineaInicio, columnaInicio));
-    } else if (lexema.endsWith("_")) {
-        tokens.add(new Token("METODO", lexema, inicio, lexema.length(), lineaInicio, columnaInicio));
-    } else {
-        tokens.add(new Token("ERROR", lexema, inicio, lexema.length(), lineaInicio, columnaInicio));
-    }
-}
-
-private void procesarNumero(int inicio, int lineaInicio, int columnaInicio) {
-    StringBuilder sb = new StringBuilder();
-
-    if (!appendDigitos(sb)) {
-        tokens.add(new Token("ERROR", "Número mal formado", inicio, pos - inicio, lineaInicio, columnaInicio));
-        return;
-    }
-
-    // Decimal
-    if (peek('.')) {
-        sb.append('.');
-        pos++;
-        if (!appendDigitos(sb)) {
-            tokens.add(new Token("ERROR", "Decimal inválido", inicio, pos - inicio, lineaInicio, columnaInicio));
-            return;
-        }
-    }
-
-    // Exponencial ^^
-    if (peek('^') && peekNext('^')) {
-        sb.append("^^");
-        pos += 2;
-
-        if (peek('+') || peek('-')) {
-            sb.append(cadena.charAt(pos));
+            sb.append(c);
             pos++;
         }
+
+        if (cerrada) {
+            tokens.add(new Token("STRING", sb.toString(), inicio, pos - inicio));
+        } else {
+            tokens.add(new Token("ERROR", sb.toString(), inicio, pos - inicio));
+        }
+    }
+
+    private void procesarTextoGeneral(int inicio) {
+        StringBuilder sb = new StringBuilder();
+
+        while (pos < cadena.length()) {
+            char c = cadena.charAt(pos);
+            String s = String.valueOf(c);
+
+            boolean esLetra = Defs.L.matcher(s).matches();
+            boolean esDigito = Defs.D.matcher(s).matches();
+
+            if (!esLetra && !esDigito) break;
+
+            sb.append(c);
+            pos++;
+        }
+
+        String lexema = sb.toString();
+
+        if (Defs.PALABRAS_RESERVADAS.contains(lexema)) {
+            tokens.add(new Token("PALABRA_RESERVADA", lexema, inicio, pos - inicio));
+        } else {
+            procesarIdentificador(lexema, inicio);
+        }
+    }
+
+    private void procesarIdentificador(String lexema, int inicio) {
+        if (lexema.startsWith("_")) {
+            tokens.add(new Token("VARIABLE", lexema, inicio, lexema.length()));
+        } else if (lexema.endsWith("_")) {
+            tokens.add(new Token("METODO", lexema, inicio, lexema.length()));
+        } else {
+            tokens.add(new Token("ERROR", lexema, inicio, lexema.length()));
+        }
+    }
+
+    private void procesarNumero(int inicio) {
+        StringBuilder sb = new StringBuilder();
 
         if (!appendDigitos(sb)) {
-            tokens.add(new Token("ERROR", "Exponente inválido", inicio, pos - inicio, lineaInicio, columnaInicio));
+            tokens.add(new Token("ERROR", "Número mal formado", inicio, pos - inicio));
             return;
         }
-    }
 
-    tokens.add(new Token("NUMERO", sb.toString(), inicio, pos - inicio, lineaInicio, columnaInicio));
-}
+        // Decimal
+        if (peek('.')) {
+            sb.append('.');
+            pos++;
+            if (!appendDigitos(sb)) {
+                tokens.add(new Token("ERROR", "Decimal inválido", inicio, pos - inicio));
+                return;
+            }
+        }
+
+        // Exponencial ^^
+        if (peek('^') && peekNext('^')) {
+            sb.append("^^");
+            pos += 2;
+
+            if (peek('+') || peek('-')) {
+                sb.append(cadena.charAt(pos));
+                pos++;
+            }
+
+            if (!appendDigitos(sb)) {
+                tokens.add(new Token("ERROR", "Exponente inválido", inicio, pos - inicio));
+                return;
+            }
+        }
+
+        tokens.add(new Token("NUMERO", sb.toString(), inicio, pos - inicio));
+    }
 
     private boolean appendDigitos(StringBuilder sb) {
         boolean encontrado = false;
@@ -207,22 +204,22 @@ private void procesarNumero(int inicio, int lineaInicio, int columnaInicio) {
         }
     }
 
-    private void procesarMenor(int inicio, int lineaInicio, int columnaInicio) {
+    private void procesarMenor(int inicio) {
         if (peekNext('=')) {
-            tokens.add(new Token("OPERADOR", "<=", inicio, 2, lineaInicio, columnaInicio));
+            tokens.add(new Token("OPERADOR", "<=", inicio, 2));
             pos += 2;
         } else {
-            tokens.add(new Token("OPERADOR", "<", inicio, 1, lineaInicio, columnaInicio));
+            tokens.add(new Token("OPERADOR", "<", inicio, 1));
             pos++;
         }
     }
 
-    private void procesarMayor(int inicio, int lineaInicio, int columnaInicio) {
+    private void procesarMayor(int inicio) {
         if (peekNext('=')) {
-            tokens.add(new Token("OPERADOR", ">=", inicio, 2, lineaInicio, columnaInicio));
+            tokens.add(new Token("OPERADOR", ">=", inicio, 2));
             pos += 2;
         } else {
-            tokens.add(new Token("OPERADOR", ">", inicio, 1, lineaInicio, columnaInicio));
+            tokens.add(new Token("OPERADOR", ">", inicio, 1));
             pos++;
         }
     }
@@ -252,53 +249,28 @@ private void procesarNumero(int inicio, int lineaInicio, int columnaInicio) {
     }
 
     public String formatearTokens() {
-    StringBuilder salida = new StringBuilder();
-    for (Token token : tokens) {
-        salida.append("<")
-              .append(token.tipo)
-              .append(", ")
-              .append(token.valor)
-              .append(", L:")
-              .append(token.linea)
-              .append(", C:")
-              .append(token.columna)
-              .append("> ");
+        StringBuilder salida = new StringBuilder();
+        for (Token token : tokens) {
+            salida.append("<")
+                  .append(token.tipo)
+                  .append(", ")
+                  .append(token.valor)
+                  .append("> ");
+        }
+        return salida.toString();
     }
-    return salida.toString();
-}
 
     public static class Token {
         public String tipo;
         public String valor;
         public int inicio;
         public int longitud;
-        public int linea;
-        public int columna;
 
-        public Token(String tipo, String valor, int inicio, int longitud, int linea, int columna) {
+        public Token(String tipo, String valor, int inicio, int longitud) {
             this.tipo = tipo;
             this.valor = valor;
             this.inicio = inicio;
             this.longitud = longitud;
-            this.linea = linea;
-            this.columna = columna;
         }
-    }
-    
-    private int[] obtenerPosicion(int indice) {
-        int[] posicion = new int[2]; 
-        posicion[0] = 1; 
-        posicion[1] = 1; 
-
-        for (int i = 0; i < indice && i < cadena.length(); i++) {
-            if (cadena.charAt(i) == '\n') {
-                posicion[0]++; 
-                posicion[1] = 1; 
-            } else {
-                posicion[1]++;
-            }
-        }
-
-        return posicion;
     }
 }
