@@ -5,7 +5,7 @@ import java.util.Stack;
 
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
-import codigo.analizadorSemantico.AnalizadorSemantico.Produccion;
+import codigo.analizadorSemantico.Atributos; 
 
 public class AnalizadorSintactico {
 
@@ -14,7 +14,10 @@ public class AnalizadorSintactico {
     private AnalizadorSemantico semantica;
     TablaTransiciones tablaTransiciones = new TablaTransiciones();
     private String estado;
+    
+    // Pilas
     private Stack<String> pila = new Stack<>();
+    private Stack<Atributos> pilaSemantica = new Stack<>();
 
     public AnalizadorSintactico(ArrayList<Token> tokens, AnalizadorSemantico semantica) {
         this.tokens = tokens;
@@ -26,12 +29,15 @@ public class AnalizadorSintactico {
 
         pos = 0;
         pila.clear();
+        pilaSemantica.clear(); 
         pila.push("$");
         pila.push("0");
         estado = "0";
 
         while (pos < tokens.size()) {
-            String token = tokens.get(pos).valor;
+
+            Token tokenActual = tokens.get(pos);
+            String token = tokenActual.tipo; 
 
             String resultado = tablaTransiciones.getTransition(estado, token);
 
@@ -41,29 +47,41 @@ public class AnalizadorSintactico {
                 break; 
             }
 
-            resultado = resultado.toLowerCase(); // Siembre va a ser d, r o numero
+            resultado = resultado.toLowerCase(); // Siempre va a ser d, r o numero
 
-            if (resultado.matches("^d\\d+$")) { // Desplazamiento
+            if (resultado.matches("^d\\d+$")) { // DESPLAZAMIENTO
                 String numeros = resultado.substring(1);
                 
-                pila.push(token);
+                // Pila sintactica
+                pila.push(token); 
                 pila.push(numeros);
+                                
+                pilaSemantica.push(new Atributos(tokenActual)); 
                 
                 estado = numeros;
                 pos++; 
 
-            } else if (resultado.matches("^r\\d+$")) { // Reduccion
+            } else if (resultado.matches("^r\\d+$")) { // REDUCCIÓN
                 String numeros = resultado.substring(1);
                 
-                AnalizadorSemantico.Produccion p = semantica.getProduccion(Integer.valueOf(numeros) + 1);
+                AnalizadorSemantico.Produccion p = semantica.getProduccion(Integer.valueOf(numeros)); // Ajustar el +1 si tu JSON es base 1 o 0
 
-                int elementosAExtraer = p.getDerecha().size() * 2;
+                int elementosDerecha = p.getDerecha().size();
+                Atributos[] atributosHijos = new Atributos[elementosDerecha];
+                
+                for (int i = elementosDerecha - 1; i >= 0; i--) {
+                    atributosHijos[i] = pilaSemantica.pop();
+                }
+
+                // Es reduccion, por lo que se extre el doble
+                int elementosAExtraer = elementosDerecha * 2;
                 for (int i = 0; i < elementosAExtraer; i++) {
                     pila.pop();
                 }
 
-                // Aqui va a ir las reglas gramaticales.
-                // AnalizadorSemantico.callAccion(p.getAccion()); 
+                Atributos atributoPadre = semantica.ejecutarAccion(p.getAccion(), atributosHijos);
+                
+                pilaSemantica.push(atributoPadre);
             
                 String estadoAnterior = pila.peek();
                 pila.push(p.getIzquierda());
@@ -79,7 +97,6 @@ public class AnalizadorSintactico {
                 pila.push(gotoResult);
                 estado = gotoResult;
                 
-
             } else if (resultado.equals("ok")) { 
                 break;
             } else {
