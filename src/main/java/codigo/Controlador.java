@@ -66,6 +66,7 @@ public class Controlador {
         vista.getBtnEjecutar().addActionListener(e -> {
             analizadorLexico();
             vista.printConsola("Ejecutando...");
+            vista.printConsola("da clic para ver la tabla de símbolos");
         });
 
         // --- ACCIONES EXTRAS ---
