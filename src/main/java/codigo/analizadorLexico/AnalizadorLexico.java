@@ -1,13 +1,13 @@
-package codigo;
+package codigo.analizadorLexico;
 
 import java.util.ArrayList;
+
 
 public class AnalizadorLexico {
 
     private final ArrayList<Token> tokens = new ArrayList<>();
     private String cadena;
     private int pos;
-    private TablaSimbolos tablaSimbolos = new TablaSimbolos();
 
     public ArrayList<Token> analizar(String entrada) {
         tokens.clear();

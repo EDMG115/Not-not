@@ -11,6 +11,12 @@ import java.awt.event.KeyListener;
 import java.util.ArrayList;
 import javax.swing.Timer;
 
+import codigo.analizadorLexico.AnalizadorLexico;
+import codigo.analizadorLexico.AnalizadorLexico.Token;
+import codigo.analizadorSemantico.AnalizadorSemantico;
+import codigo.analizadorSintactico.AnalizadorSintactico;
+import vista.Ventana;
+
 public class Controlador {
 
     private Ventana vista;
@@ -117,4 +123,20 @@ public class Controlador {
 
         vista.colorearCodigo(tokens);
     }
+
+    private void ejecutarCompilacion() {
+
+        String texto = vista.getAreaEscritura().getText();
+
+        // 1. Léxico
+        ArrayList<Token> tokens = analizador.analizar(texto);
+
+        // 2. Semántico
+        AnalizadorSemantico semantico = new AnalizadorSemantico();
+
+        // 3. Sintáctico
+        // AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
+
+        // sintactico.analizar();
+}
 }

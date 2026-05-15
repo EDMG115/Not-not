@@ -1,4 +1,4 @@
-package codigo;
+package codigo.analizadorLexico;
 
 import java.util.Set;
 import java.util.regex.Pattern;

@@ -28,7 +28,7 @@ public class TablaSimbolos {
         if (pilaAmbitos.size() > 1) {
             pilaAmbitos.pop(); 
         } else {
-            System.err.println("ERROR");
+            //ERRORALBERTO
         }
     }
 
@@ -70,9 +70,9 @@ public class TablaSimbolos {
 
         public Simbolo(String nombre, String tipo, Object valor, String rol, int linea, int columna, boolean inicializada) {
             this.nombre = nombre;
-            this.tipo = tipo;
+            this.tipo = tipo; // Int, String.
             this.valor = valor;
-            this.rol = rol;
+            this.rol = rol; // Metodo, variable, etc.
             this.linea = linea;
             this.columna = columna;
             this.inicializada = inicializada;

@@ -1,4 +1,4 @@
-package codigo;
+package vista;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
+
+import codigo.analizadorLexico.AnalizadorLexico;
 
 public class Ventana extends JFrame {
 
