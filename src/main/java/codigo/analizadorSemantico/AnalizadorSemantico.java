@@ -92,6 +92,25 @@ public class AnalizadorSemantico {
         return true;
     }
     
+    
+    public class TablaSimbolos {
+
+    private Map<String, String> tabla = new HashMap<>();
+
+    public void insertar(String id, String tipo) {
+        tabla.put(id, tipo);
+    }
+
+    public String buscar(String id) {
+        return tabla.get(id);
+    }
+
+    public TablaSimbolos unir(TablaSimbolos otra) {
+        TablaSimbolos nueva = new TablaSimbolos();
+        nueva.tabla.putAll(this.tabla);
+        nueva.tabla.putAll(otra.tabla);
+        return nueva;
+    }
     /*
      * // Codigo de prueba
      * public static void main(String[] args) {
@@ -104,3 +123,6 @@ public class AnalizadorSemantico {
      * }
      */
 }
+
+
+
