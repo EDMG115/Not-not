@@ -73,34 +73,29 @@ public class Controlador {
         // --- ACCIONES EXTRAS ---
         vista.getBtnEjemplo().addActionListener(e -> {
             String codigoEjemplo = "INICIO {\n"
-                    + "INCLUYE {'archivo', 'hola'} #- import -#\n\n"
-                    + "#-\n"
-                    + "comentario\n"
-                    + "multi\n"
-                    + "linea\n"
-                    + "-#\n\n"
-                    + "#- comentarios -#\n\n"
-                    + "_FOO: 67;\t#- num -#\n"
-                    + "_BAR: 'fent';\t#- string -#\n"
-                    + "_BAZ: 19.0;\t#- long -#\n\n"
-                    + "#- definicion de metodo -#\n"
-                    + "SIXSEVEN_(_VAR){\n\n"
-                    //se aniadio ";" porque se requiere
-                    + "SEND _VAR;\n"
+                    + "INCLUYE {'archivo', 'hola'}\n\n"
+                    + "#- declaraciones -#\n"
+                    + "_FOO: 67;\n"
+                    + "_BAR: 72;\n"
+                    + "_BAZ: 19;\n"
+                    + "_RES: 0;\n\n"
+                    + "#- reasignaciones -#\n"
+                    + "_FOO: 100;\n"
+                    + "_BAR: 50;\n\n"
+                    + "#- operaciones aritmeticas -#\n"
+                    + "_RES: _FOO + _BAR;\n"
+                    + "_RES: _FOO - _BAZ;\n"
+                    + "_RES: _FOO * _BAR;\n"
+                    + "_RES: _FOO / _BAZ;\n\n"
+                    + "#- definicion de metodo con condicional -#\n"
+                    + "CALCULA_(_A){\n"
+                    + "DONDE[_FOO = _FOO]{\n"
+                    + "} ENCASO[_FOO = _FOO]{\n"
+                    + "} SINO{\n"
+                    + "}\n"
                     + "}\n\n"
                     + "#- llamada al metodo -#\n"
-                    + "SIXSEVEN_(_FOO);\n\n"
-                    + "#- condicional -#\n"
-                    + "DONDE(_FOO = _BAR){  \n\n"
-                    //condicion agregada porque no funciona sin ella, es obligatoria
-                    + "} ENCASO(_FOO = _BAR){\n\n"
-                    + "}SINO{\n\n"
-                    + "}\n\n"
-                    + "#- operaciones -#\n"
-                    + "_FOO : 67;   #- doble asignacion -#\n"
-                    + "_FOO : 70 - _BAR;  #- operaciones -#\n"
-                    + "_FOO : 1^^10;\t#- exponencial 1x10^10 -#\n\n"
-                    + "SPIFF( FOO + BAR ); #- print -#\n\n"
+                    + "CALCULA_(_FOO);\n\n"
                     + "} FIN";
             vista.getAreaEscritura().setText(codigoEjemplo);
             vista.printConsola("Código de ejemplo cargado.");
@@ -139,21 +134,21 @@ public class Controlador {
         AnalizadorSemantico semantico = new AnalizadorSemantico();
 
         // 3. Sintáctico
-         AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
+        AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
 
-          boolean hayError = sintactico.analizar();
+        boolean hayError = sintactico.analizar();
 
-    // Imprimir todos los mensajes semánticos
-    for (String msg : sintactico.getMensajes()) {
-        vista.printConsola(msg);
+        // Imprimir todos los mensajes semánticos
+        for (String msg : sintactico.getMensajes()) {
+            vista.printConsola(msg);
+        }
+
+        // Mensaje final
+        if (hayError) {
+            vista.printConsola(sintactico.getpilaSemantica()); // el error sintáctico
+        } else {
+            vista.printConsola("Compilación exitosa :)");
+        }
+
     }
-
-    // Mensaje final
-    if (hayError) {
-        vista.printConsola(sintactico.getpilaSemantica()); // el error sintáctico
-    } else {
-        vista.printConsola("Compilación exitosa :)");
-    }
-         
-}
 }

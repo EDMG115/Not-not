@@ -1,0 +1,60 @@
+-J-Duser.language=
+-J-Duser.country=
+@options
+@packages
+@argfile
+--no-fonts
+-classpath
+'/home/luis/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.17.1/jackson-databind-2.17.1.jar:/home/luis/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.17.1/jackson-annotations-2.17.1.jar:/home/luis/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.19.0/jackson-core-2.19.0.jar'
+-encoding
+'UTF-8'
+-protected
+--release
+20
+-sourcepath
+'/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/src/main/java'
+-author
+-bottom
+'Copyright &#169; 2026. All rights reserved.'
+-charset
+'UTF-8'
+-d
+'/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs'
+-docencoding
+'UTF-8'
+-doctitle
+'LyAII-Proyecto 1.0-SNAPSHOT API'
+-use
+-version
+-windowtitle
+'LyAII-Proyecto 1.0-SNAPSHOT API'
+vista
+codigo
+codigo.analizadorLexico
+codigo.analizadorSemantico
+codigo.analizadorSintactico
+'/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/src/main/java/Principal.java'
+/home/luis/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.17.1/jackson-databind-2.17.1.jar = 1714874874000
+/home/luis/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.17.1/jackson-annotations-2.17.1.jar = 1714873467000
+/home/luis/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.19.0/jackson-core-2.19.0.jar = 1745537323000
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/src/main/java/Principal.java = 1778952671476
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/src/main/java = 1778952671480
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/overview-tree.html = 1778962334563
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/help-doc.html = 1778962335107
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/package-use.html = 1778962334439
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/element-list = 1778962333887
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/overview-summary.html = 1778962335087
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/package-summary.html = 1778962333931
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/serialized-form.html = 1778962334119
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/package-search-index.js = 1778962334803
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/allpackages-index.html = 1778962334799
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/allclasses-index.html = 1778962334795
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/module-search-index.js = 1778962334799
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/type-search-index.js = 1778962334803
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/tag-search-index.js = 1778962334807
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/index.html = 1778962334571
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/Principal.html = 1778962332843
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/package-tree.html = 1778962333955
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/search.html = 1778962335083
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/member-search-index.js = 1778962334803
+/home/luis/Escritorio/Trabajos/LyA/LyAII-Proyecto/target/reports/apidocs/index-all.html = 1778962335075

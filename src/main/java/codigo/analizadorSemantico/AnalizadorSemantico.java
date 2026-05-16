@@ -97,124 +97,115 @@ public class AnalizadorSemantico {
             case 9: // N -> Y
                 return evaluarN(hijos[0]);
 
-            case 10: // N -> SEND E ;
-                Atributos nodoSend = new Atributos();
-                reportar("✅ SEND línea " + hijos[1].linea + ": tipo " + hijos[1].tipo);
-                nodoSend.tipo = "ok";
-                return nodoSend;
-
-            case 11: // N -> D
-                return evaluarN(hijos[0]);
-
-            case 12: // V -> K : E ;
+            case 10: // V -> K : E ;
                 return evaluarV_Declaracion(hijos[0], hijos[2]);
 
-            case 13: // E -> P
+            case 11: // E -> P
                 return evaluarE_P(hijos[0]);
 
-            case 14: // P -> P OR Q
+            case 12: // P -> P OR Q
                 return evaluarP_OR(hijos[0], hijos[2]);
 
-            case 15: // P -> Q
+            case 13: // P -> Q
                 return evaluarP_Q(hijos[0]);
 
-            case 16: // Q -> Q AND B
+            case 14: // Q -> Q AND B
                 return evaluarQ_AND(hijos[0], hijos[2]);
 
-            case 17: // Q -> B
+            case 15: // Q -> B
                 return evaluarQ_B(hijos[0]);
 
-            case 18: // B -> NOT B
+            case 16: // B -> NOT B
                 return evaluarB_NOT(hijos[1]);
 
-            case 19: // B -> R H
+            case 17: // B -> R H
                 return evaluarB_RH(hijos[0], hijos[1]);
 
-            case 20: // B -> [ P ]
+            case 18: // B -> [ P ]
                 return evaluarB_Parentesis(hijos[1]);
 
-            case 21: // H -> G R
+            case 19: // H -> G R
                 return evaluarH_GR(hijos[0], hijos[1]);
 
-            case 22: // H -> ε
+            case 20: // H -> ε
                 return evaluarH_Vacio();
 
-            case 23:
+            case 21:
                 return evaluarG("<");
-            case 24:
+            case 22:
                 return evaluarG(">");
-            case 25:
+            case 23:
                 return evaluarG("<=");
-            case 26:
+            case 24:
                 return evaluarG(">=");
-            case 27:
+            case 25:
                 return evaluarG("=");
 
-            case 28:
+            case 26:
                 return evaluarR_Suma(hijos[0], hijos[2]);
-            case 29:
+            case 27:
                 return evaluarR_Resta(hijos[0], hijos[2]);
-            case 30:
+            case 28:
                 return evaluarR_T(hijos[0]);
 
-            case 31:
+            case 29:
                 return evaluarT_Mul(hijos[0], hijos[2]);
-            case 32:
+            case 30:
                 return evaluarT_Div(hijos[0], hijos[2]);
-            case 33:
+            case 31:
                 return evaluarT_F(hijos[0]);
 
-            case 34:
+            case 32:
                 return evaluarF_KO(hijos[0], hijos[1]);
-            case 35:
+            case 33:
                 return evaluarF_Num(hijos[0]);
-            case 36:
+            case 34:
                 return evaluarF_Cad(hijos[0]);
-            case 37:
+            case 35:
                 return evaluarF_Parentesis(hijos[1]);
 
-            case 38:
+            case 36:
                 return evaluarO_Call(hijos[1]);
-            case 39:
+            case 37:
                 return evaluarO_Vacio();
 
-            case 40:
+            case 38:
                 return evaluarZ_E_W(hijos[0], hijos[1]);
-            case 41:
+            case 39:
                 return evaluarZ_vacio();
 
-            case 42:
+            case 40:
                 return evaluarW_lista(hijos[1], hijos[2]);
-            case 43:
+            case 41:
                 return evaluarW_vacio();
 
-            case 44: // Y -> K ( Z ) ;
+            case 42: // Y -> K ( Z ) ;
                 return evaluarY_llamada(hijos[0], hijos[2]);
 
-            case 45: // M -> K ( Z ) { J }
-                return evaluarM_metodo(hijos[0], hijos[2], hijos[5], null);
+            case 43: // M -> K ( Z ) { J D }
+                return evaluarM_metodo(hijos[0], hijos[2], hijos[5], hijos[6]);
 
-            case 46: // J -> N J
+            case 44: // J -> N J
                 return evaluarJ_rec(hijos[0], hijos[1]);
 
-            case 47: // J -> ε
+            case 45: // J -> ε
                 return evaluarJ_vacio();
 
-            case 48: // D -> DONDE ( P ) { J } U SINO { J }
+            case 46: // D -> DONDE [ P ] { J } U SINO { J }
                 return evaluarD_condicional(hijos[2], hijos[5], hijos[7], hijos[10]);
 
-            case 49: // U -> ENCASO ( P ) { J } U
+            case 47: // U -> ENCASO [ P ] { J } U
                 return evaluarU_encaso(hijos[2], hijos[5], hijos[7]);
 
-            case 50: // U -> ε
+            case 48: // U -> ε
                 return evaluarU_vacio();
 
-            case 51: // K -> id
-                Atributos nodoK2 = new Atributos();
-                nodoK2.valor = hijos[0].valor;
-                nodoK2.linea = hijos[0].linea;
-                nodoK2.columna = hijos[0].columna;
-                return nodoK2;
+            case 49: // K -> id
+                Atributos nodoK = new Atributos();
+                nodoK.valor = hijos[0].valor;
+                nodoK.linea = hijos[0].linea;
+                nodoK.columna = hijos[0].columna;
+                return nodoK;
 
             default:
                 return new Atributos();
@@ -295,26 +286,26 @@ public class AnalizadorSemantico {
     public Atributos evaluarV_Declaracion(Atributos nodoK, Atributos nodoE) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
-        nodoK.TS = ts;
-        nodoE.TS = ts;
 
         String id = nodoK.valor;
-        TablaSimbolos.Simbolo existente = ts.buscarEnAmbitoActual(id);
+        TablaSimbolos.Simbolo existente = ts.buscar(id);
 
         if (existente != null) {
-            reportar("Error línea " + nodoK.linea + ": Variable '" + id + "' ya fue declarada :(");
-            padre.tipo = "error";
-            return padre;
+            // Ya existe — es reasignación, verificar compatibilidad de tipos
+            if (!existente.tipo.equals(nodoE.tipo)) {
+                reportar("❌ Error línea " + nodoK.linea + ": Tipo incompatible en reasignación de '" + id + "'.");
+                padre.tipo = "error";
+                return padre;
+            }
+            ts.actualizarValor(id, nodoE.valor);
+            reportar("✅ Reasignación línea " + nodoK.linea + ": " + id + " : " + nodoE.tipo + ";");
+            padre.tipo = nodoE.tipo;
+        } else {
+            // No existe — es declaración nueva
+            ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
+            reportar("✅ Declaración línea " + nodoK.linea + ": " + id + " : " + nodoE.tipo + ";");
+            padre.tipo = nodoE.tipo;
         }
-
-        boolean insertado = ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
-        if (!insertado) {
-            reportar("Error línea " + nodoK.linea + ": No se pudo insertar '" + id + "' :(.");
-            padre.tipo = "error";
-            return padre;
-        }
-        reportar("Asignación línea " + nodoK.linea + ": " + id + " : " + nodoE.tipo + ";");
-        padre.tipo = nodoE.tipo;
         return padre;
     }
 
@@ -673,9 +664,8 @@ public class AnalizadorSemantico {
             reportar("Error línea " + nodoK.linea + ": Método '" + nodoK.valor + "' ya declarado :(");
         }
 
-        boolean cuerpoOk = "ok".equals(nodoJ.tipo) || (nodoD != null && "ok".equals(nodoD.tipo));
+        boolean cuerpoOk = "ok".equals(nodoJ.tipo) && "ok".equals(nodoD.tipo);
         nodoM.tipo = cuerpoOk ? "ok" : "error";
-
         reportar("Método línea " + nodoK.linea + ": " + nodoK.valor + "(" + nodoZ.lista + ")");
         return nodoM;
     }
