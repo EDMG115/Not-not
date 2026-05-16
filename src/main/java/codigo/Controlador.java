@@ -85,13 +85,15 @@ public class Controlador {
                     + "_BAZ: 19.0;\t#- long -#\n\n"
                     + "#- definicion de metodo -#\n"
                     + "SIXSEVEN_(_VAR){\n\n"
-                    + "SEND  _VAR\n"
+                    //se aniadio ";" porque se requiere
+                    + "SEND _VAR;\n"
                     + "}\n\n"
                     + "#- llamada al metodo -#\n"
                     + "SIXSEVEN_(_FOO);\n\n"
                     + "#- condicional -#\n"
                     + "DONDE(_FOO = _BAR){  \n\n"
-                    + "} ENCASO(){\n\n"
+                    //condicion agregada porque no funciona sin ella, es obligatoria
+                    + "} ENCASO(_FOO = _BAR){\n\n"
                     + "}SINO{\n\n"
                     + "}\n\n"
                     + "#- operaciones -#\n"
@@ -139,9 +141,19 @@ public class Controlador {
         // 3. Sintáctico
          AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
 
-         sintactico.analizar();
-         System.out.println(sintactico.getpilaSemantica());
-         vista.printConsola(sintactico.getpilaSemantica());
+          boolean hayError = sintactico.analizar();
+
+    // Imprimir todos los mensajes semánticos
+    for (String msg : sintactico.getMensajes()) {
+        vista.printConsola(msg);
+    }
+
+    // Mensaje final
+    if (hayError) {
+        vista.printConsola(sintactico.getpilaSemantica()); // el error sintáctico
+    } else {
+        vista.printConsola("Compilación exitosa :)");
+    }
          
 }
 }

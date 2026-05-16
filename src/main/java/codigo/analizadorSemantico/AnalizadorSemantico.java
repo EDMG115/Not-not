@@ -11,28 +11,47 @@ import java.util.*;
 public class AnalizadorSemantico {
 
     public static List<Produccion> producciones = new ArrayList<>();
-
     // Instancia global que reemplaza la necesidad de heredar C.TS hacia N.TS
     public TablaSimbolos tablaGlobal = new TablaSimbolos();
+    // Lista para mensajes
+    public List<String> mensajes = new ArrayList<>();
 
     public AnalizadorSemantico() {
         try {
             ObjectMapper mapper = new ObjectMapper();
             Map<String, List<List<String>>> gramatica = mapper.readValue(
                     new File("src/main/java/codigo/analizadorSemantico/Gramatica.json"),
-                    new TypeReference<Map<String, List<List<String>>>>() {
-                    });
-
+                    new TypeReference<LinkedHashMap<String, List<List<String>>>>() {
+            });
+//haciendo que si jalen los epsilos y se detecten, o que si se carguen
             int contadorAccion = 0;
             for (Map.Entry<String, List<List<String>>> entry : gramatica.entrySet()) {
                 String izquierda = entry.getKey();
                 for (List<String> produccionDerecha : entry.getValue()) {
-                    producciones.add(new Produccion(izquierda, produccionDerecha, contadorAccion++));
+                    List<String> derecha = new ArrayList<>(produccionDerecha);
+                    // Limpiar épsilon
+                    if (derecha.size() == 1 && (derecha.get(0).equals("Ɛ")
+                            || derecha.get(0).equals("?")
+                            || derecha.get(0).equals("\u0190")
+                            || derecha.get(0).equals("ε"))) {
+                        derecha.clear();
+                    }
+                    producciones.add(new Produccion(izquierda, derecha, contadorAccion++));
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
+        for (int i = 0; i < producciones.size(); i++) {
+            System.out.println(i + ": " + producciones.get(i).getIzquierda() + " → " + producciones.get(i).getDerecha());
+        }
+
+    }
+
+    // Método que reporta mensajes
+    private void reportar(String msg) {
+        mensajes.add(msg);
+        System.out.println(msg);
     }
 
     public Produccion getProduccion(int numProduccion) {
@@ -44,16 +63,12 @@ public class AnalizadorSemantico {
     // ==========================================
     public Atributos ejecutarAccion(int num, Atributos[] hijos) {
         switch (num) {
-
             case 0: // S -> INICIO { A } FIN
-                // hijos[2] = A
                 return evaluarS(hijos[2]);
 
             case 1: // A -> INCLUYE { I } C
-                // hijos[2] = I
-                // hijos[4] = C
                 Atributos nodoA = new Atributos();
-                nodoA.TS = tablaGlobal; // heredado inicial
+                nodoA.TS = tablaGlobal;
                 return evaluarA_Incluye(nodoA, hijos[2], hijos[4]);
 
             case 2: // A -> C
@@ -62,8 +77,6 @@ public class AnalizadorSemantico {
                 return evaluarA_C(nodoA2, hijos[0]);
 
             case 3: // I -> cad , I
-                // hijos[0] = cad
-                // hijos[2] = I
                 return evaluarI_CadComaI(hijos[0], hijos[2]);
 
             case 4: // I -> cad
@@ -84,141 +97,124 @@ public class AnalizadorSemantico {
             case 9: // N -> Y
                 return evaluarN(hijos[0]);
 
-            case 10: // V -> K : E ;
-                // hijos = [K, :, E, ;]
+            case 10: // N -> SEND E ;
+                Atributos nodoSend = new Atributos();
+                reportar("✅ SEND línea " + hijos[1].linea + ": tipo " + hijos[1].tipo);
+                nodoSend.tipo = "ok";
+                return nodoSend;
+
+            case 11: // N -> D
+                return evaluarN(hijos[0]);
+
+            case 12: // V -> K : E ;
                 return evaluarV_Declaracion(hijos[0], hijos[2]);
 
-            case 11: // E -> P
+            case 13: // E -> P
                 return evaluarE_P(hijos[0]);
 
-            case 12: // P -> P OR Q
-                // hijos = [P, OR, Q]
+            case 14: // P -> P OR Q
                 return evaluarP_OR(hijos[0], hijos[2]);
 
-            case 13: // P -> Q
+            case 15: // P -> Q
                 return evaluarP_Q(hijos[0]);
 
-            case 14: // Q -> Q AND B
-                // hijos = [Q, AND, B]
+            case 16: // Q -> Q AND B
                 return evaluarQ_AND(hijos[0], hijos[2]);
 
-            case 15: // Q -> B
+            case 17: // Q -> B
                 return evaluarQ_B(hijos[0]);
 
-            case 16: // B -> NOT B
+            case 18: // B -> NOT B
                 return evaluarB_NOT(hijos[1]);
 
-            case 17: // B -> R H
+            case 19: // B -> R H
                 return evaluarB_RH(hijos[0], hijos[1]);
 
-            case 18: // B -> [ P ]
+            case 20: // B -> [ P ]
                 return evaluarB_Parentesis(hijos[1]);
 
-            // H
-            case 19: // H -> G R
+            case 21: // H -> G R
                 return evaluarH_GR(hijos[0], hijos[1]);
 
-            case 20: // H -> ε
+            case 22: // H -> ε
                 return evaluarH_Vacio();
 
-            // G
-            case 21:
-                return evaluarG("<");
-            case 22:
-                return evaluarG(">");
             case 23:
-                return evaluarG("<=");
+                return evaluarG("<");
             case 24:
-                return evaluarG(">=");
+                return evaluarG(">");
             case 25:
+                return evaluarG("<=");
+            case 26:
+                return evaluarG(">=");
+            case 27:
                 return evaluarG("=");
 
-            // R
-            case 26:
-                return evaluarR_Suma(hijos[0], hijos[2]);
-
-            case 27:
-                return evaluarR_Resta(hijos[0], hijos[2]);
-
             case 28:
+                return evaluarR_Suma(hijos[0], hijos[2]);
+            case 29:
+                return evaluarR_Resta(hijos[0], hijos[2]);
+            case 30:
                 return evaluarR_T(hijos[0]);
 
-            // T
-            case 29:
-                return evaluarT_Mul(hijos[0], hijos[2]);
-
-            case 30:
-                return evaluarT_Div(hijos[0], hijos[2]);
-
             case 31:
+                return evaluarT_Mul(hijos[0], hijos[2]);
+            case 32:
+                return evaluarT_Div(hijos[0], hijos[2]);
+            case 33:
                 return evaluarT_F(hijos[0]);
 
-            case 32: // F -> K O
+            case 34:
                 return evaluarF_KO(hijos[0], hijos[1]);
-
-            case 33: // F -> num
+            case 35:
                 return evaluarF_Num(hijos[0]);
-
-            case 34: // F -> cad
+            case 36:
                 return evaluarF_Cad(hijos[0]);
-
-            case 35: // F -> ( E )
+            case 37:
                 return evaluarF_Parentesis(hijos[1]);
 
-            case 36: // O -> ( Z )
+            case 38:
                 return evaluarO_Call(hijos[1]);
-
-            case 37: // O -> ε
+            case 39:
                 return evaluarO_Vacio();
 
-            case 38: // Z -> E W
-            {
-                Atributos nodoZ = evaluarZ_E_W(hijos[0], hijos[1]);
-                return nodoZ;
-            }
-
-            case 39: // Z -> ε
+            case 40:
+                return evaluarZ_E_W(hijos[0], hijos[1]);
+            case 41:
                 return evaluarZ_vacio();
 
-            case 40: // W -> , E W
+            case 42:
                 return evaluarW_lista(hijos[1], hijos[2]);
-    
-
-            case 41: // W -> ε
+            case 43:
                 return evaluarW_vacio();
 
-            case 42: // Y -> K ( Z ) ;
+            case 44: // Y -> K ( Z ) ;
                 return evaluarY_llamada(hijos[0], hijos[2]);
-            
 
-            case 43: // M -> K ( Z ) { J D }
-                return evaluarM_metodo(hijos[0], hijos[2], hijos[5], hijos[6]);
-            
+            case 45: // M -> K ( Z ) { J }
+                return evaluarM_metodo(hijos[0], hijos[2], hijos[5], null);
 
-            case 44: // J -> N J
+            case 46: // J -> N J
                 return evaluarJ_rec(hijos[0], hijos[1]);
-            
 
-            case 45: // J -> ε
+            case 47: // J -> ε
                 return evaluarJ_vacio();
-            
 
-            case 46: // D -> DONDE [ P ] { J } U SINO { J }
+            case 48: // D -> DONDE ( P ) { J } U SINO { J }
                 return evaluarD_condicional(hijos[2], hijos[5], hijos[7], hijos[10]);
-            
 
-            case 47: // U -> ENCASO [ P ] { J } U  
-                return evaluarU_encaso(hijos[2], hijos[5], hijos[7]);    
+            case 49: // U -> ENCASO ( P ) { J } U
+                return evaluarU_encaso(hijos[2], hijos[5], hijos[7]);
 
-            case 48: // U -> ε
+            case 50: // U -> ε
                 return evaluarU_vacio();
 
-            case 49: // K -> id
-            {
-                Atributos nodoK = new Atributos();
-                nodoK.tipo = hijos[0].valor;
-                return nodoK;
-            }
+            case 51: // K -> id
+                Atributos nodoK2 = new Atributos();
+                nodoK2.valor = hijos[0].valor;
+                nodoK2.linea = hijos[0].linea;
+                nodoK2.columna = hijos[0].columna;
+                return nodoK2;
 
             default:
                 return new Atributos();
@@ -260,7 +256,9 @@ public class AnalizadorSemantico {
         Atributos padre = new Atributos();
         padre.lista = new ArrayList<>();
         padre.lista.add(nodoCad.valor);
-        if (nodoI.lista != null) padre.lista.addAll(nodoI.lista);
+        if (nodoI.lista != null) {
+            padre.lista.addAll(nodoI.lista);
+        }
         return padre;
     }
 
@@ -273,8 +271,11 @@ public class AnalizadorSemantico {
 
     public Atributos evaluarC_NC(Atributos nodoN, Atributos nodoC1) {
         Atributos padre = new Atributos();
-        if ("error".equals(nodoN.tipo)) padre.tipo = "error";
-        else padre.tipo = nodoC1.tipo;
+        if ("error".equals(nodoN.tipo)) {
+            padre.tipo = "error";
+        } else {
+            padre.tipo = nodoC1.tipo;
+        }
         return padre;
     }
 
@@ -301,18 +302,18 @@ public class AnalizadorSemantico {
         TablaSimbolos.Simbolo existente = ts.buscarEnAmbitoActual(id);
 
         if (existente != null) {
-            // ERRORALBERTO
+            reportar("Error línea " + nodoK.linea + ": Variable '" + id + "' ya fue declarada :(");
             padre.tipo = "error";
             return padre;
         }
 
         boolean insertado = ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
         if (!insertado) {
-            // ERRORALBERTO
+            reportar("Error línea " + nodoK.linea + ": No se pudo insertar '" + id + "' :(.");
             padre.tipo = "error";
             return padre;
         }
-
+        reportar("Asignación línea " + nodoK.linea + ": " + id + " : " + nodoE.tipo + ";");
         padre.tipo = nodoE.tipo;
         return padre;
     }
@@ -327,7 +328,7 @@ public class AnalizadorSemantico {
     public Atributos evaluarP_OR(Atributos nodoP1, Atributos nodoQ) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoP1.TS != null) ? nodoP1.TS : tablaGlobal;
-        
+
         if ("bool".equals(nodoP1.tipo) && "bool".equals(nodoQ.tipo)) {
             padre.tipo = "bool";
         } else {
@@ -348,7 +349,7 @@ public class AnalizadorSemantico {
     public Atributos evaluarQ_AND(Atributos nodoQ1, Atributos nodoB) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoQ1.TS != null) ? nodoQ1.TS : tablaGlobal;
-        
+
         if ("bool".equals(nodoQ1.tipo) && "bool".equals(nodoB.tipo)) {
             padre.tipo = "bool";
         } else {
@@ -369,7 +370,7 @@ public class AnalizadorSemantico {
     public Atributos evaluarB_NOT(Atributos nodoB1) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoB1.TS != null) ? nodoB1.TS : tablaGlobal;
-        
+
         if ("bool".equals(nodoB1.tipo)) {
             padre.tipo = "bool";
         } else {
@@ -400,7 +401,7 @@ public class AnalizadorSemantico {
         } else {
             padre.tipo = nodoH.tipo;
         }
-        
+
         padre.TS = ts;
         return padre;
     }
@@ -448,13 +449,13 @@ public class AnalizadorSemantico {
     public Atributos evaluarR_Suma(Atributos nodoR1, Atributos nodoT) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoR1.TS != null) ? nodoR1.TS : tablaGlobal;
-        
+
         if ("num".equals(nodoR1.tipo) && "num".equals(nodoT.tipo)) {
             padre.tipo = "num";
         } else if ("cad".equals(nodoR1.tipo) && "cad".equals(nodoT.tipo)) {
             padre.tipo = "cad";
         } else {
-            // ERRORALBERTO
+            reportar("Error línea " + nodoR1.linea + ": Tipos incompatibles en suma :(");
             padre.tipo = "error";
         }
         padre.TS = ts;
@@ -464,7 +465,7 @@ public class AnalizadorSemantico {
     public Atributos evaluarR_Resta(Atributos nodoR1, Atributos nodoT) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoR1.TS != null) ? nodoR1.TS : tablaGlobal;
-        
+
         if ("num".equals(nodoR1.tipo) && "num".equals(nodoT.tipo)) {
             padre.tipo = "num";
         } else {
@@ -486,7 +487,7 @@ public class AnalizadorSemantico {
     public Atributos evaluarT_Mul(Atributos nodoT1, Atributos nodoF) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoT1.TS != null) ? nodoT1.TS : tablaGlobal;
-        
+
         if ("num".equals(nodoT1.tipo) && "num".equals(nodoF.tipo)) {
             padre.tipo = "num";
         } else {
@@ -500,7 +501,7 @@ public class AnalizadorSemantico {
     public Atributos evaluarT_Div(Atributos nodoT1, Atributos nodoF) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoT1.TS != null) ? nodoT1.TS : tablaGlobal;
-        
+
         if ("num".equals(nodoT1.tipo) && "num".equals(nodoF.tipo)) {
             padre.tipo = "num";
         } else {
@@ -523,7 +524,7 @@ public class AnalizadorSemantico {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
 
-        String id = nodoK.valor; 
+        String id = nodoK.valor;
         TablaSimbolos.Simbolo entry = ts.buscar(id);
 
         if (nodoO.tipo == null || nodoO.tipo.equals("ε")) {
@@ -537,7 +538,7 @@ public class AnalizadorSemantico {
         } else {
             // Llamada a función
             if (entry != null) {
-                if(compatibles(entry.params, nodoO.lista)){
+                if (compatibles(entry.params, nodoO.lista)) {
                     padre.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
                 } else {
                     // ERRORALBERTO
@@ -631,50 +632,51 @@ public class AnalizadorSemantico {
         if (entry != null) {
             if (compatibles(entry.params, nodoZ.lista)) {
                 nodoY.tipo = "ok";
+                reportar("Llamada línea " + nodoK.linea + ": " + nodoK.valor + "(" + nodoZ.lista + ");");
             } else {
                 // ERRORALBERTO
                 nodoY.tipo = "error";
             }
         } else {
-            // ERRORALBERTO
+            reportar("Error línea " + nodoK.linea + ": Método '" + nodoK.valor + "' no declarado :(");
             nodoY.tipo = "error";
         }
         return nodoY;
     }
 
     private boolean compatibles(List<String> params, List<String> args) {
-        if (params == null && args == null) return true;
-        if (params == null || args == null) return false;
-        if (params.size() != args.size()) return false;
-        
+        if (params == null && args == null) {
+            return true;
+        }
+        if (params == null || args == null) {
+            return false;
+        }
+        if (params.size() != args.size()) {
+            return false;
+        }
+
         for (int i = 0; i < params.size(); i++) {
-            if (!params.get(i).equals(args.get(i))) return false;
+            if (!params.get(i).equals(args.get(i))) {
+                return false;
+            }
         }
         return true;
     }
 
     private Atributos evaluarM_metodo(Atributos nodoK, Atributos nodoZ, Atributos nodoJ, Atributos nodoD) {
         Atributos nodoM = new Atributos();
-        
-        // Enlazar correctamente la TS local a la TS actual (padre)
         TablaSimbolos TS_Padre = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
-        TablaSimbolos TSlocal = new TablaSimbolos(TS_Padre); 
+        TablaSimbolos TSlocal = new TablaSimbolos(TS_Padre);
 
-        // Insertar firma de método en el padre para permitir recursividad o llamadas cruzadas
-        boolean insertado = TS_Padre.insertarMetodo(nodoK.valor, nodoZ.lista, "ok", 0, 0);
-        
+        boolean insertado = TS_Padre.insertarMetodo(nodoK.valor, nodoZ.lista, "ok", nodoK.linea, nodoK.columna);
         if (!insertado) {
-            // ERRORALBERTO
+            reportar("Error línea " + nodoK.linea + ": Método '" + nodoK.valor + "' ya declarado :(");
         }
 
+        boolean cuerpoOk = "ok".equals(nodoJ.tipo) || (nodoD != null && "ok".equals(nodoD.tipo));
+        nodoM.tipo = cuerpoOk ? "ok" : "error";
 
-        if ("ok".equals(nodoJ.tipo) || "ok".equals(nodoD.tipo)) {
-            nodoM.tipo = "ok";
-        } else {
-            // ERRORALBERTO
-            nodoM.tipo = "error";
-        }
-        
+        reportar("Método línea " + nodoK.linea + ": " + nodoK.valor + "(" + nodoZ.lista + ")");
         return nodoM;
     }
 
@@ -697,7 +699,7 @@ public class AnalizadorSemantico {
     private Atributos evaluarD_condicional(Atributos nodoP, Atributos nodoJ1, Atributos nodoU, Atributos nodoJ2) {
         Atributos nodoD = new Atributos();
         if (!"bool".equals(nodoP.tipo)) {
-            // ERRORALBERTO
+            reportar("Error línea " + nodoP.linea + ": La condición del DONDE no es booleana :(");
             nodoD.tipo = "error";
             return nodoD;
         }
@@ -734,6 +736,7 @@ public class AnalizadorSemantico {
     }
 
     public class Produccion {
+
         String izquierda;
         List<String> derecha;
         int accion;

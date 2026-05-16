@@ -1,6 +1,10 @@
-C:\xampp\htdocs\GitHub\LyAII-Proyecto\src\main\java\codigo\AnalizadorLexico.java
-C:\xampp\htdocs\GitHub\LyAII-Proyecto\src\main\java\codigo\Controlador.java
-C:\xampp\htdocs\GitHub\LyAII-Proyecto\src\main\java\codigo\Defs.java
-C:\xampp\htdocs\GitHub\LyAII-Proyecto\src\main\java\codigo\Principal.java
-C:\xampp\htdocs\GitHub\LyAII-Proyecto\src\main\java\codigo\TablaSimbolos.java
-C:\xampp\htdocs\GitHub\LyAII-Proyecto\src\main\java\codigo\Ventana.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\analizadorLexico\AnalizadorLexico.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\analizadorSemantico\AnalizadorSemantico.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\analizadorSemantico\Atributos.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\analizadorSintactico\TablaTransiciones.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\Principal.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\analizadorLexico\Defs.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\analizadorSintactico\AnalizadorSintactico.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\Controlador.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\codigo\TablaSimbolos.java
+C:\Users\selva\Desktop\Respaldo_Solver\LyAII-Proyecto\src\main\java\vista\Ventana.java

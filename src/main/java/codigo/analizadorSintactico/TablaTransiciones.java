@@ -43,7 +43,7 @@ class TablaTransiciones {
                     this.insert(estado, simbolo, destino);
                 }
             }
-
+                  System.out.println("Estados cargados: " + data.size());
         } catch (IOException e) {
             e.printStackTrace();
         }
