@@ -332,6 +332,7 @@ public class AnalizadorSemantico {
 
     public Atributos evaluarP_Q(Atributos nodoQ) {
         Atributos padre = new Atributos();
+        padre.linea = nodoQ.linea;
         padre.TS = nodoQ.TS;
         padre.tipo = nodoQ.tipo;
         return padre;
@@ -353,6 +354,7 @@ public class AnalizadorSemantico {
 
     public Atributos evaluarQ_B(Atributos nodoB) {
         Atributos padre = new Atributos();
+        padre.linea = nodoB.linea;
         padre.TS = nodoB.TS;
         padre.tipo = nodoB.tipo;
         return padre;
@@ -382,12 +384,14 @@ public class AnalizadorSemantico {
 
     public Atributos evaluarB_RH(Atributos nodoR, Atributos nodoH) {
         Atributos padre = new Atributos();
+        padre.linea = nodoR.linea;
         TablaSimbolos ts = (nodoR.TS != null) ? nodoR.TS : tablaGlobal;
 
         nodoH.tipo_izq = nodoR.tipo;
+        nodoH.linea = nodoR.linea;
         nodoH = reevaluarH(nodoH);
 
-        if (nodoH.tipo == null || nodoH.tipo.equals("ε")) {
+        if (nodoH.tipo == null || nodoH.tipo.equals("ε")|| nodoH.tipo.isEmpty()) {
             padre.tipo = nodoR.tipo;
         } else {
             padre.tipo = nodoH.tipo;
@@ -419,7 +423,10 @@ public class AnalizadorSemantico {
     }
 
     private Atributos reevaluarH(Atributos nodoH) {
-        if (nodoH.tipo == null || nodoH.tipo.equals("ε")) {
+
+        // DEBUG
+        System.out.println("reevaluarH: tipo=" + nodoH.tipo + " tipo_izq=" + nodoH.tipo_izq + " tipoDer=" + nodoH.tipoDer + " op=" + nodoH.op);
+        if ("ε".equals(nodoH.tipo) || "?".equals(nodoH.tipo)) {
             return nodoH;
         }
         String tipoIzq = nodoH.tipo_izq;
@@ -469,6 +476,7 @@ public class AnalizadorSemantico {
 
     public Atributos evaluarR_T(Atributos nodoT) {
         Atributos padre = new Atributos();
+        padre.linea = nodoT.linea;
         TablaSimbolos ts = (nodoT.TS != null) ? nodoT.TS : tablaGlobal;
         padre.tipo = nodoT.tipo;
         padre.TS = ts;
@@ -505,6 +513,7 @@ public class AnalizadorSemantico {
 
     public Atributos evaluarT_F(Atributos nodoF) {
         Atributos padre = new Atributos();
+        padre.linea = nodoF.linea;
         TablaSimbolos ts = (nodoF.TS != null) ? nodoF.TS : tablaGlobal;
         padre.tipo = nodoF.tipo;
         padre.TS = ts;
@@ -513,6 +522,7 @@ public class AnalizadorSemantico {
 
     public Atributos evaluarF_KO(Atributos nodoK, Atributos nodoO) {
         Atributos padre = new Atributos();
+        padre.linea = nodoK.linea;
         TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
 
         String id = nodoK.valor;
