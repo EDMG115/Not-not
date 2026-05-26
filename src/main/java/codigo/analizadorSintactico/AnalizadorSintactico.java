@@ -6,7 +6,6 @@ import java.util.Stack;
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
 import codigo.analizadorSemantico.Atributos;
-import java.util.*;
 
 public class AnalizadorSintactico {
 
@@ -28,6 +27,27 @@ public class AnalizadorSintactico {
     }
 //argumento String "entrada" removido: en ningun momento es usado.
 
+    private String tokenATerminal(Token t) {
+        switch (t.tipo) {
+            case "NUMERO":
+                return "num";
+            case "STRING":
+                return "cad";
+            case "BOOLEANO":
+                return "bool";
+            case "NULO":
+                return "null";
+            case "VARIABLE":
+                return "id";
+            case "METODO":
+                return "id";
+            case "OK":
+                return "$";
+            default:
+                return t.valor;
+        }
+    }
+
     public boolean analizar() {
         boolean error = false;
 
@@ -39,117 +59,68 @@ public class AnalizadorSintactico {
         pila.push("q0");
         estado = "q0";
 
-        while (true) {  // ← ya no depende del tamaño
+        Token tokenEOF = new Token("OK", "$", 0, 1, 0, 0);
 
-            Token tokenActual;
-            if (pos >= tokens.size()) {
-                // Token artificial de fin de entrada
-                tokenActual = new Token("EOF", "$", 0, 1, 0, 0);
-            } else {
-                tokenActual = tokens.get(pos);
-            }
+        while (true) {
 
-            // En el while de AnalizadorSintactico, ANTES del switch normal,
-// intenta la reducción épsilon si la tabla la ofrece para el estado actual
-            String tokenEpsilon = tablaTransiciones.getTransition(estado, "ε");
-            // DEBUG épsilon
-            // System.out.println("  Pila: " + pila);
-            // System.out.println("  [epsilon check en " + estado + "] = " + epsilonCheck);
-            if (tokenEpsilon != null && !tokenEpsilon.isEmpty() && tokenEpsilon.toLowerCase().matches("^r\\d+$")) {
-                // Procesar como reducción sin consumir token
-                String numeros = tokenEpsilon.toLowerCase().substring(1);
-                AnalizadorSemantico.Produccion p = semantica.getProduccion(Integer.valueOf(numeros));
-                // derecha.size() == 0, no se hace pop de nada
-                Atributos atributoPadre = semantica.ejecutarAccion(p.getAccion(), new Atributos[0]);
-                pilaSemantica.push(atributoPadre);
-                String estadoAnterior = pila.peek();
-                pila.push(p.getIzquierda());
-                String gotoResult = tablaTransiciones.getTransition(estadoAnterior, p.getIzquierda());
-                if (gotoResult == null || gotoResult.isEmpty()) {
-                    error = true;
-                    break;
-                }
-                if (gotoResult.matches("^\\d+$")) {
-                    gotoResult = "q" + gotoResult;
-                }
-                pila.push(gotoResult);
-                estado = gotoResult;
-                continue; // no avanza pos, sigue el loop
-            }
+            Token tokenActual = (pos < tokens.size()) ? tokens.get(pos) : tokenEOF;
+            String terminal = tokenATerminal(tokenActual);
 
-            String token;
-            switch (tokenActual.tipo) {
-                case "PALABRA_RESERVADA":
-                    token = tokenActual.valor;
-                    break;
-                case "NUMERO":
-                    token = "num";
-                    break;
-                case "STRING":
-                    token = "cad";
-                    break;
-                case "VARIABLE":
-                case "METODO":
-                    token = "id";
-                    break;
-                case "EOF":
-                    token = "$";
-                    break;
-                default:
-                    token = tokenActual.valor;
-                    break; // delimitadores, operadores
-            }
+            String resultado = tablaTransiciones.getTransition(estado, terminal);
 
-            System.out.println("Estado: " + estado + " | Token: [" + token + "] | Resultado: " + tablaTransiciones.getTransition(estado, token));
-            System.out.println("************************************");
-            String resultado = tablaTransiciones.getTransition(estado, token);
-            //System.out.println("Resultado: " + resultado);
             if (resultado == null || resultado.isEmpty()) {
                 error = true;
+                // ERRORALBERTO
                 break;
             }
 
             resultado = resultado.toLowerCase();
 
             if (resultado.matches("^d\\d+$")) {
-                String nuevoEstado = "q" + resultado.substring(1);
-                pila.push(token);
+
+                String nuevoEstado = resultado.substring(1);
+
+                pila.push(terminal);
                 pila.push(nuevoEstado);
+
                 pilaSemantica.push(new Atributos(tokenActual));
+
                 estado = nuevoEstado;
                 pos++;
 
-            } else if (resultado.matches("^r\\d+$")) { // REDUCCIÓN
-                String numeros = resultado.substring(1);
+            } else if (resultado.matches("^r\\d+$")) {
 
-                AnalizadorSemantico.Produccion p = semantica.getProduccion(Integer.valueOf(numeros)); // Ajustar el +1 si tu JSON es base 1 o 0
+                // Reduccion
+                int numProduccion = Integer.parseInt(resultado.substring(1));
+                AnalizadorSemantico.Produccion p = semantica.getProduccion(numProduccion);
 
-                /* System.out.println("Reduccion R" + numeros + " | Produccion: " + p.getIzquierda() + " → " + p.getDerecha());
-                System.out.println("Elementos derecha: " + p.getDerecha().size() + " | Tamaño pila semantica: " + pilaSemantica.size());
-                 */
-                int elementosDerecha = p.getDerecha().size();
-                Atributos[] atributosHijos = new Atributos[elementosDerecha];
+                boolean esEpsilon = p.getDerecha().size() == 1 && p.getDerecha().get(0).equals("Ɛ");
 
-                for (int i = elementosDerecha - 1; i >= 0; i--) {
+                int longitudDerecha = esEpsilon ? 0 : p.getDerecha().size();
+
+                Atributos[] atributosHijos = new Atributos[longitudDerecha];
+                for (int i = longitudDerecha - 1; i >= 0; i--) {
                     atributosHijos[i] = pilaSemantica.pop();
                 }
 
-                // Es reduccion, por lo que se extre el doble
-                int elementosAExtraer = elementosDerecha * 2;
-                for (int i = 0; i < elementosAExtraer; i++) {
+                // Desapilar dos (símbolo, estado) de la pila sintactica
+                int elementosADesapilar = longitudDerecha * 2;
+                for (int i = 0; i < elementosADesapilar; i++) {
                     pila.pop();
                 }
 
+                // Ejecutar la accion semantica
                 Atributos atributoPadre = semantica.ejecutarAccion(p.getAccion(), atributosHijos);
-
                 pilaSemantica.push(atributoPadre);
 
+                // El tope de la pila ahora es el estado anterior a la reduccion
                 String estadoAnterior = pila.peek();
                 pila.push(p.getIzquierda());
 
+                // Consultar el estado que sigue
                 String gotoResult = tablaTransiciones.getTransition(estadoAnterior, p.getIzquierda());
 
-                if (gotoResult == null) {
+                if (gotoResult == null || gotoResult.isEmpty()) {
                     error = true;
                     // ERRORALBERTO
                     break;
@@ -160,8 +131,10 @@ public class AnalizadorSintactico {
                 pila.push(gotoResult);
                 estado = gotoResult;
 
-            } else if (resultado.equalsIgnoreCase("ok")) {
+            } else if (resultado.equals("ok")) {
+                // Aceptacion, haber que le ponemos aqui.
                 break;
+
             } else {
                 error = true;
                 // ERRORALBERTO
