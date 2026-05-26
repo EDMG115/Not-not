@@ -141,6 +141,11 @@ public class AnalizadorLexico {
     }
 
     private void procesarIdentificador(String lexema, int inicio, int lineaInicio, int columnaInicio) {
+        if (lexema.equals("SPIFF")) {
+            tokens.add(new Token("METODO", lexema, inicio, lexema.length(), lineaInicio, columnaInicio));
+            return;
+        }
+
         if (lexema.startsWith("_")) {
             tokens.add(new Token("VARIABLE", lexema, inicio, lexema.length(), lineaInicio, columnaInicio));
         } else if (lexema.endsWith("_")) {
@@ -154,7 +159,7 @@ public class AnalizadorLexico {
         StringBuilder sb = new StringBuilder();
 
         if (!appendDigitos(sb)) {
-            tokens.add(new Token("ERROR", "Número mal formado", inicio, pos - inicio, lineaInicio, columnaInicio));
+            tokens.add(new Token("ERROR", "Numero mal formado", inicio, pos - inicio, lineaInicio, columnaInicio));
             return;
         }
 
@@ -163,7 +168,7 @@ public class AnalizadorLexico {
             sb.append('.');
             pos++;
             if (!appendDigitos(sb)) {
-                tokens.add(new Token("ERROR", "Decimal inválido", inicio, pos - inicio, lineaInicio, columnaInicio));
+                tokens.add(new Token("ERROR", "Decimal invalido", inicio, pos - inicio, lineaInicio, columnaInicio));
                 return;
             }
         }
