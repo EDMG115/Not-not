@@ -1,14 +1,16 @@
 package codigo.analizadorSintactico;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Stack;
 
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
 import codigo.analizadorSemantico.Atributos;
-import java.util.List;
 
 public class AnalizadorSintactico {
+
+    private static final String EPSILON = "\u03b5";
 
     private final ArrayList<Token> tokens;
     private int pos;
@@ -16,17 +18,16 @@ public class AnalizadorSintactico {
     TablaTransiciones tablaTransiciones = new TablaTransiciones();
     private String estado;
 
-    // Pilas
     private Stack<String> pila = new Stack<>();
     private Stack<Atributos> pilaSemantica = new Stack<>();
 
     private String resultadoFinal = "";
+    private boolean error;
 
     public AnalizadorSintactico(ArrayList<Token> tokens, AnalizadorSemantico semantica) {
         this.tokens = tokens;
         this.semantica = semantica;
     }
-//argumento String "entrada" removido: en ningun momento es usado.
 
     private String tokenATerminal(Token t) {
         switch (t.tipo) {
@@ -49,105 +50,126 @@ public class AnalizadorSintactico {
         }
     }
 
+    private static String normalizarEstado(String estadoDestino) {
+        if (estadoDestino.matches("^\\d+$")) {
+            return "q" + estadoDestino;
+        }
+        return estadoDestino;
+    }
+
+    private boolean ejecutarReduccion(int numeroEnTabla) {
+        int numProduccion = numeroEnTabla - 1;
+        AnalizadorSemantico.Produccion p = semantica.getProduccion(numProduccion);
+
+        int longitudDerecha = p.getDerecha().size();
+
+        Atributos[] atributosHijos = new Atributos[longitudDerecha];
+        for (int i = longitudDerecha - 1; i >= 0; i--) {
+            atributosHijos[i] = pilaSemantica.pop();
+        }
+
+        int elementosADesapilar = longitudDerecha * 2;
+        for (int i = 0; i < elementosADesapilar; i++) {
+            pila.pop();
+        }
+
+        Atributos atributoPadre = semantica.ejecutarAccion(p.getAccion(), atributosHijos);
+        pilaSemantica.push(atributoPadre);
+
+        String estadoAnterior = pila.peek();
+        pila.push(p.getIzquierda());
+
+        String gotoResult = tablaTransiciones.getTransition(estadoAnterior, p.getIzquierda());
+        if (gotoResult == null || gotoResult.isEmpty()) {
+            return false;
+        }
+
+        gotoResult = normalizarEstado(gotoResult);
+        pila.push(gotoResult);
+        estado = gotoResult;
+        return true;
+    }
+
+    private boolean ejecutarDesplazamiento(String accion, Token tokenActual, String terminal, boolean consumirEntrada) {
+        String nuevoEstado = normalizarEstado(accion.substring(1));
+        pila.push(terminal);
+        pila.push(nuevoEstado);
+        pilaSemantica.push(new Atributos(tokenActual));
+        estado = nuevoEstado;
+        if (consumirEntrada) {
+            pos++;
+        }
+        return true;
+    }
+
+    private boolean aplicarTransicionEpsilon() {
+        String resultado = tablaTransiciones.getTransition(estado, EPSILON);
+        if (resultado == null || resultado.isEmpty()) {
+            return false;
+        }
+        resultado = resultado.toLowerCase();
+        if (!resultado.matches("^d\\d+$")) {
+            return false;
+        }
+        estado = normalizarEstado(resultado.substring(1));
+        return true;
+    }
+
     public boolean analizar() {
-        boolean error = false;
+        error = false;
 
         pos = 0;
         pila.clear();
         pilaSemantica.clear();
         pila.push("$");
-        //estados con q para que se identifiquen en la tablA
         pila.push("q0");
         estado = "q0";
 
         Token tokenEOF = new Token("OK", "$", 0, 1, 0, 0);
 
         while (true) {
-
             Token tokenActual = (pos < tokens.size()) ? tokens.get(pos) : tokenEOF;
             String terminal = tokenATerminal(tokenActual);
 
-            String resultado = tablaTransiciones.getTransition(estado, terminal);
+            String resultado = null;
+            while (resultado == null || resultado.isEmpty()) {
+                String accionDirecta = tablaTransiciones.getTransition(estado, terminal);
+                if (accionDirecta != null && !accionDirecta.isEmpty()) {
+                    resultado = accionDirecta;
+                    break;
+                }
+                if (!aplicarTransicionEpsilon()) {
+                    break;
+                }
+            }
 
             if (resultado == null || resultado.isEmpty()) {
                 error = true;
-                // ERRORALBERTO
                 break;
             }
 
             resultado = resultado.toLowerCase();
 
             if (resultado.matches("^d\\d+$")) {
-
-                String nuevoEstado = resultado.substring(1);
-                if (nuevoEstado.matches("^\\d+$")) {
-                    nuevoEstado = "q" + nuevoEstado;
-                }
-
-                pila.push(terminal);
-                pila.push(nuevoEstado);
-
-                pilaSemantica.push(new Atributos(tokenActual));
-
-                estado = nuevoEstado;
-                pos++;
-
-            } else if (resultado.matches("^r\\d+$")) {
-
-                // Reduccion
-                int numProduccion = Integer.parseInt(resultado.substring(1));
-                AnalizadorSemantico.Produccion p = semantica.getProduccion(numProduccion);
-
-                boolean esEpsilon = p.getDerecha().size() == 1 && p.getDerecha().get(0).equals("Ɛ");
-
-                int longitudDerecha = esEpsilon ? 0 : p.getDerecha().size();
-
-                Atributos[] atributosHijos = new Atributos[longitudDerecha];
-                for (int i = longitudDerecha - 1; i >= 0; i--) {
-                    atributosHijos[i] = pilaSemantica.pop();
-                }
-
-                // Desapilar dos (símbolo, estado) de la pila sintactica
-                int elementosADesapilar = longitudDerecha * 2;
-                for (int i = 0; i < elementosADesapilar; i++) {
-                    pila.pop();
-                }
-
-                // Ejecutar la accion semantica
-                Atributos atributoPadre = semantica.ejecutarAccion(p.getAccion(), atributosHijos);
-                pilaSemantica.push(atributoPadre);
-
-                // El tope de la pila ahora es el estado anterior a la reduccion
-                String estadoAnterior = pila.peek();
-                pila.push(p.getIzquierda());
-
-                // Consultar el estado que sigue
-                String gotoResult = tablaTransiciones.getTransition(estadoAnterior, p.getIzquierda());
-
-                if (gotoResult == null || gotoResult.isEmpty()) {
+                if (!ejecutarDesplazamiento(resultado, tokenActual, terminal, true)) {
                     error = true;
-                    // ERRORALBERTO
                     break;
                 }
-                if (gotoResult.matches("^\\d+$")) {
-                    gotoResult = "q" + gotoResult;
+            } else if (resultado.matches("^r\\d+$")) {
+                int numeroEnTabla = Integer.parseInt(resultado.substring(1));
+                if (!ejecutarReduccion(numeroEnTabla)) {
+                    error = true;
+                    break;
                 }
-                pila.push(gotoResult);
-                estado = gotoResult;
-
             } else if (resultado.equals("ok")) {
-                // Aceptacion, haber que le ponemos aqui.
                 break;
-
             } else {
                 error = true;
-                // ERRORALBERTO
                 break;
             }
         }
 
         if (!error) {
-            // Cuando termina ok, el tope de la pila semántica es el resultado raíz
             if (!pilaSemantica.isEmpty()) {
                 resultadoFinal = pilaSemantica.peek().toString();
             }

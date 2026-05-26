@@ -6,6 +6,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import codigo.TablaSimbolos;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.*;
 
 public class AnalizadorSemantico {
@@ -20,7 +23,7 @@ public class AnalizadorSemantico {
         try {
             ObjectMapper mapper = new ObjectMapper();
             Map<String, List<List<String>>> gramatica = mapper.readValue(
-                    new File("src/main/java/codigo/analizadorSemantico/Gramatica.json"),
+                    abrirGramatica(),
                     new TypeReference<LinkedHashMap<String, List<List<String>>>>() {
             });
 //haciendo que si jalen los epsilos y se detecten, o que si se carguen
@@ -47,6 +50,18 @@ public class AnalizadorSemantico {
         }
 
     }
+    private InputStream abrirGramatica() throws IOException {
+        InputStream enClasspath = AnalizadorSemantico.class.getResourceAsStream("Gramatica.json");
+        if (enClasspath != null) {
+            return enClasspath;
+        }
+        File enProyecto = new File("src/main/java/codigo/analizadorSemantico/Gramatica.json");
+        if (enProyecto.isFile()) {
+            return new FileInputStream(enProyecto);
+        }
+        throw new IOException("No se encontró Gramatica.json");
+    }
+
     public Produccion getProduccion(int numProduccion) {
         return producciones.get(numProduccion);
     }
