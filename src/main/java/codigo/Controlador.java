@@ -73,31 +73,75 @@ public class Controlador {
         // --- ACCIONES EXTRAS ---
         vista.getBtnEjemplo().addActionListener(e -> {
             String codigoEjemplo = "INICIO {\n"
-                    + "INCLUYE {'archivo', 'hola'}\n\n"
+                    + "INCLUYE {'archivo', 'libreria', 'sistema'}\n\n"
+
                     + "#-\n"
                     + "comentario\n"
-                    + "multi\n"
-                    + "linea\n"
+                    + "multilinea\n"
+                    + "de prueba\n"
                     + "-#\n\n"
-                    + "#- comentarios -#\n\n"
-                    + "_FOO: 67;\n"
-                    + "_BAR: 50;\n"
-                    + "_BAZ: 19;\n\n"
-                    + "#- definicion de metodo -#\n"
-                    + "SIXSEVEN_(_VAR){\n"
-                    + "DONDE[_FOO = _FOO]{\n"
-                    + "} ENCASO[_FOO = _FOO]{\n"
-                    + "} SINO{\n"
-                    + "}\n"
+
+                    + "#- variables y asignaciones -#\n"
+                    + "_A: 10;\n"
+                    + "_B: 20;\n"
+                    + "_C: 5;\n"
+                    + "_BOOL: true;\n"
+                    + "_CAD: 'texto';\n"
+                    + "_NULO: null;\n\n"
+
+                    + "#- operaciones aritmeticas -#\n"
+                    + "_SUMA: _A + _B;\n"
+                    + "_RESTA: _A - _C;\n"
+                    + "_MULT: _A * _B;\n"
+                    + "_DIV: _B / _C;\n"
+                    + "_COMPLEJO: (_A + _B) * (_C - 2);\n\n"
+
+                    + "#- operaciones relacionales -#\n"
+                    + "_REL1: _A < _B;\n"
+                    + "_REL2: _A > _C;\n"
+                    + "_REL3: _A <= _B;\n"
+                    + "_REL4: _B >= _A;\n"
+                    + "_REL5: _A = _A;\n\n"
+
+                    + "#- operaciones logicas -#\n"
+                    + "_LOG1: true AND false;\n"
+                    + "_LOG2: true OR false;\n"
+                    + "_LOG3: NOT false;\n"
+                    + "_LOG4: (_A < _B) AND (_B > _C);\n"
+                    + "_LOG5: (_A = _A) OR false;\n\n"
+
+                    + "#- metodo sin parametros -#\n"
+                    + "_SALUDO(){\n"
+                    + "_TMP: 100;\n"
+                    + "SEND _TMP;\n"
                     + "}\n\n"
-                    + "#- llamada al metodo -#\n"
-                    + "SIXSEVEN_(_FOO);\n\n"
-                    + "#- operaciones -#\n"
+
+                    + "#- metodo con parametros y condicionales -#\n"
+                    + "_PROCESAR(_A, _B){\n"
+                    + "_X: _A + _B;\n"
+
+                    + "DONDE[_A < _B]{\n"
+                    + "_RES: _A + _B;\n"
+                    + "} ENCASO[_A = _B]{\n"
+                    + "_RES: _A * _B;\n"
+                    + "} ENCASO[_A > _B]{\n"
+                    + "_RES: _A - _B;\n"
+                    + "} SINO{\n"
                     + "_RES: 0;\n"
-                    + "_RES: _FOO + _BAR;\n"
-                    + "_RES: _FOO - _BAZ;\n"
-                    + "_RES: _FOO * _BAR;\n"
-                    + "_RES: _FOO / _BAZ;\n\n"
+                    + "}\n"
+
+                    + "SEND _RES;\n"
+                    + "}\n\n"
+
+                    + "#- llamadas a funciones -#\n"
+                    + "_SALUDO();\n"
+                    + "_PROCESAR(_A, _B);\n"
+                    + "_RESULTADO: _PROCESAR(5, 10);\n\n"
+
+                    + "#- expresiones complejas -#\n"
+                    + "_FINAL: ((_A + _B) * (_C + 3)) / 2;\n"
+                    + "_CHECK: NOT ((_A > _B) OR false);\n\n"
+
                     + "} FIN";
             vista.getAreaEscritura().setText(codigoEjemplo);
             vista.printConsola("Código de ejemplo cargado.");
@@ -119,7 +163,7 @@ public class Controlador {
 
         // Llenar tabla y consola
         for (AnalizadorLexico.Token t : tokens) {
-            vista.getModeloTabla().addRow(new Object[]{t.tipo, t.valor});
+            vista.getModeloTabla().addRow(new Object[] { t.tipo, t.valor });
         }
 
         vista.colorearCodigo(tokens);
