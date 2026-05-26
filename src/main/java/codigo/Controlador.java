@@ -4,10 +4,7 @@ package codigo;
  *
  * @author edwin
  */
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
+
 import java.util.ArrayList;
 import javax.swing.Timer;
 
@@ -49,7 +46,7 @@ public class Controlador {
 
             @Override
             public void changedUpdate(javax.swing.event.DocumentEvent e) {
-                timer.restart();
+                // No reiniciar: este evento lo dispara el propio setCharacterAttributes
             }
         });
 
@@ -72,77 +69,82 @@ public class Controlador {
 
         // --- ACCIONES EXTRAS ---
         vista.getBtnEjemplo().addActionListener(e -> {
-            String codigoEjemplo = "INICIO {\n"
-                    + "INCLUYE {'archivo', 'libreria', 'sistema'}\n\n"
+            String codigoEjemplo = """
+                    INICIO {
 
-                    + "#-\n"
-                    + "comentario\n"
-                    + "multilinea\n"
-                    + "de prueba\n"
-                    + "-#\n\n"
+                    INCLUYE {'archivo', 'libreria', 'sistema'}
 
-                    + "#- variables y asignaciones -#\n"
-                    + "_A: 10;\n"
-                    + "_B: 20;\n"
-                    + "_C: 5;\n"
-                    + "_BOOL: true;\n"
-                    + "_CAD: 'texto';\n"
-                    + "_NULO: null;\n\n"
+                    #-
+                    comentario
+                    multilinea
+                    de prueba
+                    -#
 
-                    + "#- operaciones aritmeticas -#\n"
-                    + "_SUMA: _A + _B;\n"
-                    + "_RESTA: _A - _C;\n"
-                    + "_MULT: _A * _B;\n"
-                    + "_DIV: _B / _C;\n"
-                    + "_COMPLEJO: (_A + _B) * (_C - 2);\n\n"
+                    #- variables y asignaciones -#
+                    _A: 10;
+                    _B: 20;
+                    _C: 5;
+                    _BOOL: true;
+                    _CAD: 'texto';
+                    _null: null;
 
-                    + "#- operaciones relacionales -#\n"
-                    + "_REL1: _A < _B;\n"
-                    + "_REL2: _A > _C;\n"
-                    + "_REL3: _A <= _B;\n"
-                    + "_REL4: _B >= _A;\n"
-                    + "_REL5: _A = _A;\n\n"
+                    #- operaciones aritmeticas -#
+                    _SUMA: _A + _B;
+                    _RESTA: _A - _C;
+                    _MULT: _A * _B;
+                    _DIV: _B / _C;
+                    _COMPLEJO: (_A + _B) * (_C - 2);
 
-                    + "#- operaciones logicas -#\n"
-                    + "_LOG1: true AND false;\n"
-                    + "_LOG2: true OR false;\n"
-                    + "_LOG3: NOT false;\n"
-                    + "_LOG4: (_A < _B) AND (_B > _C);\n"
-                    + "_LOG5: (_A = _A) OR false;\n\n"
+                    #- operaciones relacionales -#
+                    _REL1: _A < _B;
+                    _REL2: _A > _C;
+                    _REL3: _A <= _B;
+                    _REL4: _B >= _A;
+                    _REL5: _A = _A;
 
-                    + "#- metodo sin parametros -#\n"
-                    + "_SALUDO(){\n"
-                    + "_TMP: 100;\n"
-                    + "SEND _TMP;\n"
-                    + "}\n\n"
 
-                    + "#- metodo con parametros y condicionales -#\n"
-                    + "_PROCESAR(_A, _B){\n"
-                    + "_X: _A + _B;\n"
+                    #- operaciones logicas -#
+                    _LOG1: true AND false;
+                    _LOG2: true OR false;
+                    _LOG3: NOT false;
+                    _LOG4: (_A < _B) AND (_B > _C);
+                    _LOG5: (_A = _A) OR false;
 
-                    + "DONDE[_A < _B]{\n"
-                    + "_RES: _A + _B;\n"
-                    + "} ENCASO[_A = _B]{\n"
-                    + "_RES: _A * _B;\n"
-                    + "} ENCASO[_A > _B]{\n"
-                    + "_RES: _A - _B;\n"
-                    + "} SINO{\n"
-                    + "_RES: 0;\n"
-                    + "}\n"
+                    #- metodo sin parametros -#
+                    SALUDO_(){
+                       _TMP: 100;
+                       SEND _TMP;
+                    }
 
-                    + "SEND _RES;\n"
-                    + "}\n\n"
+                    #- metodo con parametros y condicionales -#
+                    PROCESAR_(_A, _B) {
+                        _X: _A + _B;
 
-                    + "#- llamadas a funciones -#\n"
-                    + "_SALUDO();\n"
-                    + "_PROCESAR(_A, _B);\n"
-                    + "_RESULTADO: _PROCESAR(5, 10);\n\n"
+                        DONDE[_A < _B]{
+                            _RES: _A + _B;
+                        } ENCASO[_A = _B]{
+                            _RES: _A * _B;
+                        } ENCASO[_A > _B]{
+                            _RES: _A - _B;
+                        } SINO {
+                            _RES: 0;
+                        }
 
-                    + "#- expresiones complejas -#\n"
-                    + "_FINAL: ((_A + _B) * (_C + 3)) / 2;\n"
-                    + "_CHECK: NOT ((_A > _B) OR false);\n\n"
+                        SEND _RES;
+                    }
 
-                    + "} FIN";
+                    #- llamadas a funciones -#
+                    SALUDO_();
+                    PROCESAR_(_A, _B);
+
+                    _RESULTADO: _PROCESAR(5, 10);
+
+                    #- expresiones complejas -#
+                    _FINAL: ((_A + _B) * (_C + 3)) / 2;
+                    _CHECK: NOT ((_A > _B) OR false);
+
+                    } FIN
+                    """;
             vista.getAreaEscritura().setText(codigoEjemplo);
             vista.printConsola("Código de ejemplo cargado.");
         });

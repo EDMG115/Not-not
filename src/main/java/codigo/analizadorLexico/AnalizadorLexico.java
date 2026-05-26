@@ -133,7 +133,7 @@ public class AnalizadorLexico {
         }
 
         else if (lexema.equals("null")) {
-            tokens.add(new Token("NULO", lexema, inicio, pos - inicio, lineaInicio, columnaInicio));
+            tokens.add(new Token("null", lexema, inicio, pos - inicio, lineaInicio, columnaInicio));
         }
 
         else if (Defs.PALABRAS_RESERVADAS.contains(lexema)) {

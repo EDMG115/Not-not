@@ -26,7 +26,7 @@ public class AnalizadorSemantico {
                     abrirGramatica(),
                     new TypeReference<LinkedHashMap<String, List<List<String>>>>() {
             });
-//haciendo que si jalen los epsilos y se detecten, o que si se carguen
+
             int contadorAccion = 0;
             for (Map.Entry<String, List<List<String>>> entry : gramatica.entrySet()) {
                 String izquierda = entry.getKey();

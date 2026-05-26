@@ -40,7 +40,7 @@ public class Atributos {
             case "BOOLEANO":    // true / false
                 this.tipo = "bool";
                 break;
-            case "NULO":        // null        
+            case "null":        // null        
                 this.tipo = "null";
                 break;
             case "VARIABLE":

@@ -29,16 +29,16 @@ public class Ventana extends JFrame {
     private JPanel panelCards;
     private CardLayout cardLayout;
 
-    private final Color COLOR_FONDO = new Color(250, 252, 255);      
-    private final Color COLOR_PANEL = new Color(240, 244, 248);      
-    private final Color COLOR_TEXTO = new Color(40, 44, 52);         
+    private final Color COLOR_FONDO = new Color(250, 252, 255);
+    private final Color COLOR_PANEL = new Color(240, 244, 248);
+    private final Color COLOR_TEXTO = new Color(40, 44, 52);
 
-    private final Color COLOR_BOTON = new Color(225, 232, 240);      
+    private final Color COLOR_BOTON = new Color(225, 232, 240);
     private final Color COLOR_BOTON_HOVER = new Color(210, 220, 235);
 
-    private final Color COLOR_ACCENTO = new Color(79, 139, 245);     
-    private final Color COLOR_BORDE = new Color(220, 225, 230);      
-    private final Color COLOR_LINEAS = new Color(130, 140, 150);     
+    private final Color COLOR_ACCENTO = new Color(79, 139, 245);
+    private final Color COLOR_BORDE = new Color(220, 225, 230);
+    private final Color COLOR_LINEAS = new Color(130, 140, 150);
 
     // Editor
     private final Color COLOR_EDITOR_FONDO = new Color(255, 255, 255);
@@ -153,7 +153,7 @@ public class Ventana extends JFrame {
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblTitulo.setForeground(COLOR_TEXTO);
 
-        modeloTabla = new DefaultTableModel(new Object[]{"TIPO", "VALOR / CARACTER"}, 0);
+        modeloTabla = new DefaultTableModel(new Object[] { "TIPO", "VALOR / CARACTER" }, 0);
         tablaResultados = new JTable(modeloTabla);
         estilizarTabla(tablaResultados);
 
@@ -383,45 +383,50 @@ public class Ventana extends JFrame {
     public void colorearCodigo(ArrayList<AnalizadorLexico.Token> tokens) {
         StyledDocument doc = areaEscritura.getStyledDocument();
 
-        doc.setCharacterAttributes(0, doc.getLength(), new SimpleAttributeSet(), true);
+        SimpleAttributeSet base = new SimpleAttributeSet();
+        StyleConstants.setForeground(base, COLOR_CODIGO_BASE);
+        doc.setCharacterAttributes(0, doc.getLength(), base, true);
 
+        // Palabras reservadas, booleanos y null -> azul elegante
         SimpleAttributeSet reservado = new SimpleAttributeSet();
-        StyleConstants.setForeground(reservado, new Color(127, 0, 85));
+        StyleConstants.setForeground(reservado, new Color(0, 86, 179));
 
+        // Números -> morado suave
         SimpleAttributeSet numero = new SimpleAttributeSet();
         StyleConstants.setForeground(numero, new Color(128, 0, 128));
 
+        // Strings -> verde moderno
         SimpleAttributeSet string = new SimpleAttributeSet();
-        StyleConstants.setForeground(string, new Color(42, 0, 255));
+        StyleConstants.setForeground(string, new Color(34, 139, 34));
 
+        // Variables -> negro grisáceo
         SimpleAttributeSet variable = new SimpleAttributeSet();
-        StyleConstants.setForeground(variable, new Color(0, 128, 0));
+        StyleConstants.setForeground(variable, new Color(60, 60, 60));
 
+        // Métodos -> naranja suave
         SimpleAttributeSet metodo = new SimpleAttributeSet();
-        StyleConstants.setForeground(metodo, new Color(255, 140, 0));
+        StyleConstants.setForeground(metodo, new Color(196, 90, 0));
 
+        // Delimitadores -> gris elegante
         SimpleAttributeSet delimitador = new SimpleAttributeSet();
-        StyleConstants.setForeground(delimitador, new Color(139, 145, 132));
+        StyleConstants.setForeground(delimitador, new Color(120, 120, 120));
 
+        // Operadores y asignación -> verde azulado
+        SimpleAttributeSet operador = new SimpleAttributeSet();
+        StyleConstants.setForeground(operador, new Color(0, 120, 120));
+
+        // Error -> rojo visible pero no chillante
         SimpleAttributeSet error = new SimpleAttributeSet();
         StyleConstants.setUnderline(error, true);
-        StyleConstants.setForeground(error, Color.RED);
-
-        int posicion = 0;
-        String texto = areaEscritura.getText();
+        StyleConstants.setForeground(error, new Color(200, 40, 40));
 
         for (AnalizadorLexico.Token token : tokens) {
-
-            int index = texto.indexOf(token.valor, posicion);
-
-            if (index < 0) {
-                continue;
-            }
-
             SimpleAttributeSet estilo = null;
 
             switch (token.tipo) {
                 case "PALABRA_RESERVADA":
+                case "BOOLEANO":
+                case "null":
                     estilo = reservado;
                     break;
                 case "NUMERO":
@@ -439,16 +444,18 @@ public class Ventana extends JFrame {
                 case "DELIMITADOR":
                     estilo = delimitador;
                     break;
+                case "OPERADOR":
+                case "ASIGNACION":
+                    estilo = operador;
+                    break;
                 case "ERROR":
                     estilo = error;
                     break;
             }
 
-            if (estilo != null) {
+            if (estilo != null && token.inicio >= 0 && token.inicio + token.longitud <= doc.getLength()) {
                 doc.setCharacterAttributes(token.inicio, token.longitud, estilo, false);
             }
-
-            posicion = index + token.valor.length();
         }
     }
 

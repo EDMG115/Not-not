@@ -1,0 +1,26 @@
+REGISTRO DE MODIFICACIONES - TablaTransiciones.json
+=====================================================
+
+[1] Estado q37 - Correccion typo: "(" -> ")" en accion D63
+    Fecha: 2026-05-26
+    Antes:  "(" : "D63"  ,  ")" : ""
+    Despues:"(" : ""     ,  ")" : "D63"
+    Motivo: Estado q37 se alcanza via GOTO[q18, Z], es decir despues de haber
+            consumido K y ( y parseado la lista de argumentos Z. El siguiente
+            simbolo esperado es ) para completar la produccion. El typo causaba
+            que el token ) no tuviera accion, generando error al parsear tanto
+            metodos con parametros (e.g. SALUDO_(12)) como sin parametros (e.g.
+            SALUDO_()). El estado q63, destino correcto, maneja { -> D79 (para
+            M -> K(Z){J SEND X}) y ; -> D80 (para Y -> K(Z);).
+
+[2] Estado q18 - Agregar accion para id: "" -> "D13"
+    Fecha: 2026-05-26
+    Antes:  "id" : ""
+    Despues:"id" : "D13"
+    Motivo: Estado q18 se alcanza al parsear K ( dentro de declaracion de metodo
+            o llamada. Cuando el primer argumento es un identificador (VARIABLE o
+            METODO, ambos mapeados a terminal "id"), la tabla no tenia accion para
+            "id" en q18. El fallback epsilon cambiaba el estado a q39 sin hacer
+            push, y q39 solo acepta ) como lookahead, causando error al ver id.
+            La correccion agrega "id": "D13" igual que en los estados equivalentes
+            q17, q36, q60, que ya la tenian correctamente.
