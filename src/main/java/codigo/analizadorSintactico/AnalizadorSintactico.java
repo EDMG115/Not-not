@@ -80,6 +80,9 @@ public class AnalizadorSintactico {
             if (resultado.matches("^d\\d+$")) {
 
                 String nuevoEstado = resultado.substring(1);
+                if (nuevoEstado.matches("^\\d+$")) {
+                    nuevoEstado = "q" + nuevoEstado;
+                }
 
                 pila.push(terminal);
                 pila.push(nuevoEstado);
