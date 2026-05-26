@@ -69,6 +69,11 @@ public class AnalizadorLexico {
                     procesarString(inicio, lineaInicio, columnaInicio);
                     break;
 
+                case "IGUAL":
+                    tokens.add(new Token("OPERADOR", "=", inicio, 1, lineaInicio, columnaInicio));
+                    pos++;
+                break;
+
                 default:
                     tokens.add(new Token("ERROR", s, inicio, 1, lineaInicio, columnaInicio));
                     pos++;
@@ -265,6 +270,8 @@ public class AnalizadorLexico {
             return "D";
         if (Defs.DELIMITADOR.matcher(s).matches())
             return "DEL";
+        if (Defs.IGUAL.matcher(s).matches())
+            return "IGUAL";
         if (Defs.OPER_ARIT.matcher(s).matches())
             return "OP_ARIT";
         if (Defs.DOBLEPUNTO.matcher(s).matches())

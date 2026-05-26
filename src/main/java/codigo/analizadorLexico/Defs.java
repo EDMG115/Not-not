@@ -8,7 +8,7 @@ public class Defs {
     // Palabras reservadas
     public static final Set<String> PALABRAS_RESERVADAS = Set.of(
         "INICIO", "FIN", "INCLUYE", "SEND", "DONDE",
-        "ENCASO", "SINO", "SPIFF", "AND", "OR", "NOT"
+        "ENCASO", "SINO", "AND", "OR", "NOT"
     );
 
     // Patrones
@@ -22,7 +22,7 @@ public class Defs {
     public static final Pattern DOBLEPUNTO = Pattern.compile(":");
     public static final Pattern PUNTO = Pattern.compile("\\.");
     public static final Pattern MASMENOS = Pattern.compile("[+\\-]");
-    public static final Pattern DELIMITADOR = Pattern.compile("[.,(){}\\[\\]=;]");
+    public static final Pattern DELIMITADOR = Pattern.compile("[.,(){}\\[\\];]");
     public static final Pattern GIONBAJO = Pattern.compile("_");
     public static final Pattern GATO = Pattern.compile("#");
     public static final Pattern COMILLA_SIMPLE = Pattern.compile("'");
