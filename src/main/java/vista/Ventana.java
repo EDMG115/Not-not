@@ -25,7 +25,8 @@ public class Ventana extends JFrame {
     private DefaultTableModel modeloTabla;
     private JTextArea consola;
 
-    private JButton btnEjecutar, btnEjemplo, btnCopiar, btnVerTabla, btnVolverEditor;
+    // NUEVO: Agregamos los botones para el zoom
+    private JButton btnEjecutar, btnEjemplo, btnCopiar, btnVerTabla, btnVolverEditor, btnAumentarFuente, btnDisminuirFuente;
     private JPanel panelCards;
     private CardLayout cardLayout;
 
@@ -45,7 +46,10 @@ public class Ventana extends JFrame {
     private final Color COLOR_CODIGO_BASE = new Color(60, 60, 60);
 
     private final Font fuenteNormal = new Font("Segoe UI", Font.PLAIN, 14);
-    private final Font fuenteCodigo = new Font("Consolas", Font.PLAIN, 16);
+    
+    // NUEVO: Variable para controlar el tamaño de la fuente dinámicamente
+    private int tamanioFuenteActual = 16;
+    private Font fuenteCodigo = new Font("Consolas", Font.PLAIN, tamanioFuenteActual);
 
     private int xMouse, yMouse;
     private int lineasActuales = 0; // Control para evitar bugs de scroll en la numeración
@@ -127,11 +131,21 @@ public class Ventana extends JFrame {
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         panelBotones.setBackground(COLOR_FONDO);
 
+        // NUEVO: Instanciamos los botones de zoom y les agregamos sus listeners
+        btnDisminuirFuente = crearBotonControl("-");
+        btnAumentarFuente = crearBotonControl("+");
+        
+        btnAumentarFuente.addActionListener(e -> cambiarTamanoFuente(2));
+        btnDisminuirFuente.addActionListener(e -> cambiarTamanoFuente(-2));
+
         btnEjemplo = crearBoton("Cargar Ejemplo", COLOR_BOTON, COLOR_TEXTO);
         btnCopiar = crearBoton("Copiar", COLOR_BOTON, COLOR_TEXTO);
         btnVerTabla = crearBoton("Ver Tabla de Símbolos", COLOR_PANEL, COLOR_TEXTO);
         btnEjecutar = crearBoton("Analizar Código", COLOR_ACCENTO, Color.WHITE);
 
+        panelBotones.add(btnDisminuirFuente);
+        panelBotones.add(btnAumentarFuente);
+        panelBotones.add(Box.createHorizontalStrut(10)); // Un pequeño separador
         panelBotones.add(btnEjemplo);
         panelBotones.add(btnCopiar);
         panelBotones.add(btnEjecutar);
@@ -200,8 +214,25 @@ public class Ventana extends JFrame {
 
         add(panelConsola, BorderLayout.SOUTH);
     }
+    
+    private void cambiarTamanoFuente(int cambio) {
+        tamanioFuenteActual += cambio;
+        
+        if (tamanioFuenteActual < 8) tamanioFuenteActual = 8;
+        if (tamanioFuenteActual > 48) tamanioFuenteActual = 48;
 
-    // --- MÉTODOS DE LA VISTA ---
+        fuenteCodigo = new Font("Consolas", Font.PLAIN, tamanioFuenteActual);
+        
+        areaEscritura.setFont(fuenteCodigo);
+        areaNumeros.setFont(fuenteCodigo);
+        consola.setFont(fuenteCodigo); 
+        
+        areaEscritura.revalidate();
+        areaNumeros.revalidate();
+        areaEscritura.repaint();
+        areaNumeros.repaint();
+    }
+
     private void actualizarLineas() {
         int lineas;
 
@@ -401,7 +432,7 @@ public class Ventana extends JFrame {
 
         // Variables -> negro grisáceo
         SimpleAttributeSet variable = new SimpleAttributeSet();
-        StyleConstants.setForeground(variable, new Color(60, 60, 60));
+        StyleConstants.setForeground(variable, new Color(127, 56, 161));
 
         // Métodos -> naranja suave
         SimpleAttributeSet metodo = new SimpleAttributeSet();
@@ -414,6 +445,9 @@ public class Ventana extends JFrame {
         // Operadores y asignación -> verde azulado
         SimpleAttributeSet operador = new SimpleAttributeSet();
         StyleConstants.setForeground(operador, new Color(0, 120, 120));
+        
+        SimpleAttributeSet booleano = new SimpleAttributeSet();
+        StyleConstants.setForeground(booleano, new Color(255, 90, 32));
 
         // Error -> rojo visible pero no chillante
         SimpleAttributeSet error = new SimpleAttributeSet();
@@ -424,8 +458,10 @@ public class Ventana extends JFrame {
             SimpleAttributeSet estilo = null;
 
             switch (token.tipo) {
-                case "PALABRA_RESERVADA":
                 case "BOOLEANO":
+                    estilo = booleano;
+                    break;
+                case "PALABRA_RESERVADA":
                 case "null":
                     estilo = reservado;
                     break;
