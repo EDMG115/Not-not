@@ -38,18 +38,10 @@ public class AnalizadorSintactico {
                 return "id";
             case "METODO":
                 return "id";
-            case "PALABRA_RESERVADA":
-                return t.valor;
-            case "OPERADOR":
-                return t.valor;
-            case "DELIMITADOR":
-                return t.valor;
-            case "ASIGNACION":
-                return ":";
             case "OK":
                 return "$";
             default:
-                return t.tipo;
+                return t.valor;
         }
     }
 
@@ -63,7 +55,7 @@ public class AnalizadorSintactico {
         pila.push("0");
         estado = "0";
 
-        Token tokenEOF = new Token("EOF", "$", 0, 1, 0, 0);
+        Token tokenEOF = new Token("OK", "$", 0, 1, 0, 0);
 
         while (true) {
 
@@ -93,7 +85,7 @@ public class AnalizadorSintactico {
                 pos++;
 
             } else if (resultado.matches("^r\\d+$")) {
-           
+
                 // Reduccion
                 int numProduccion = Integer.parseInt(resultado.substring(1));
                 AnalizadorSemantico.Produccion p = semantica.getProduccion(numProduccion);
