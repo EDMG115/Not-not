@@ -134,9 +134,6 @@ public class Ventana extends JFrame {
         // NUEVO: Instanciamos los botones de zoom y les agregamos sus listeners
         btnDisminuirFuente = crearBotonControl("-");
         btnAumentarFuente = crearBotonControl("+");
-        
-        btnAumentarFuente.addActionListener(e -> cambiarTamanoFuente(2));
-        btnDisminuirFuente.addActionListener(e -> cambiarTamanoFuente(-2));
 
         btnEjemplo = crearBoton("Cargar Ejemplo", COLOR_BOTON, COLOR_TEXTO);
         btnCopiar = crearBoton("Copiar", COLOR_BOTON, COLOR_TEXTO);
@@ -213,24 +210,6 @@ public class Ventana extends JFrame {
         panelConsola.add(scrollConsola, BorderLayout.CENTER);
 
         add(panelConsola, BorderLayout.SOUTH);
-    }
-    
-    private void cambiarTamanoFuente(int cambio) {
-        tamanioFuenteActual += cambio;
-        
-        if (tamanioFuenteActual < 8) tamanioFuenteActual = 8;
-        if (tamanioFuenteActual > 48) tamanioFuenteActual = 48;
-
-        fuenteCodigo = new Font("Consolas", Font.PLAIN, tamanioFuenteActual);
-        
-        areaEscritura.setFont(fuenteCodigo);
-        areaNumeros.setFont(fuenteCodigo);
-        consola.setFont(fuenteCodigo); 
-        
-        areaEscritura.revalidate();
-        areaNumeros.revalidate();
-        areaEscritura.repaint();
-        areaNumeros.repaint();
     }
 
     private void actualizarLineas() {
@@ -534,6 +513,18 @@ public class Ventana extends JFrame {
 
     public CardLayout getCardLayout() {
         return cardLayout;
+    }
+
+    public JButton getBtnAumentarFuente(){
+        return btnAumentarFuente;
+    }
+
+    public JButton getBtnDisminuirFuente(){
+        return btnDisminuirFuente;
+    }
+
+    public JTextPane getAreaNumeros(){
+        return areaNumeros;
     }
 
     public void printConsola(String texto) {
