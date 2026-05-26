@@ -5,7 +5,7 @@ import java.util.Stack;
 
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
-import codigo.analizadorSemantico.Atributos; 
+import codigo.analizadorSemantico.Atributos;
 
 public class AnalizadorSintactico {
 
@@ -14,7 +14,7 @@ public class AnalizadorSintactico {
     private AnalizadorSemantico semantica;
     TablaTransiciones tablaTransiciones = new TablaTransiciones();
     private String estado;
-    
+
     // Pilas
     private Stack<String> pila = new Stack<>();
     private Stack<Atributos> pilaSemantica = new Stack<>();
@@ -24,71 +24,107 @@ public class AnalizadorSintactico {
         this.semantica = semantica;
     }
 
-    public boolean analizar(String entrada) {
+    private String tokenATerminal(Token t) {
+        switch (t.tipo) {
+            case "NUMERO":
+                return "num";
+            case "STRING":
+                return "cad";
+            case "BOOLEANO":
+                return "bool";
+            case "NULO":
+                return "null";
+            case "VARIABLE":
+                return "id";
+            case "METODO":
+                return "id";
+            case "PALABRA_RESERVADA":
+                return t.valor;
+            case "OPERADOR":
+                return t.valor;
+            case "DELIMITADOR":
+                return t.valor;
+            case "ASIGNACION":
+                return ":";
+            case "OK":
+                return "$";
+            default:
+                return t.tipo;
+        }
+    }
+
+    public boolean analizar() {
         boolean error = false;
 
         pos = 0;
         pila.clear();
-        pilaSemantica.clear(); 
+        pilaSemantica.clear();
         pila.push("$");
         pila.push("0");
         estado = "0";
 
-        while (pos < tokens.size()) {
+        Token tokenEOF = new Token("EOF", "$", 0, 1, 0, 0);
 
-            Token tokenActual = tokens.get(pos);
-            String token = tokenActual.tipo; 
+        while (true) {
 
-            String resultado = tablaTransiciones.getTransition(estado, token);
+            Token tokenActual = (pos < tokens.size()) ? tokens.get(pos) : tokenEOF;
+            String terminal = tokenATerminal(tokenActual);
+
+            String resultado = tablaTransiciones.getTransition(estado, terminal);
 
             if (resultado == null || resultado.isEmpty()) {
                 error = true;
                 // ERRORALBERTO
-                break; 
+                break;
             }
 
-            resultado = resultado.toLowerCase(); // Siempre va a ser d, r o numero
+            resultado = resultado.toLowerCase();
 
-            if (resultado.matches("^d\\d+$")) { // DESPLAZAMIENTO
-                String numeros = resultado.substring(1);
-                
-                // Pila sintactica
-                pila.push(token); 
-                pila.push(numeros);
-                                
-                pilaSemantica.push(new Atributos(tokenActual)); 
-                
-                estado = numeros;
-                pos++; 
+            if (resultado.matches("^d\\d+$")) {
 
-            } else if (resultado.matches("^r\\d+$")) { // REDUCCIÓN
-                String numeros = resultado.substring(1);
-                
-                AnalizadorSemantico.Produccion p = semantica.getProduccion(Integer.valueOf(numeros)); // Ajustar el +1 si tu JSON es base 1 o 0
+                String nuevoEstado = resultado.substring(1);
 
-                int elementosDerecha = p.getDerecha().size();
-                Atributos[] atributosHijos = new Atributos[elementosDerecha];
-                
-                for (int i = elementosDerecha - 1; i >= 0; i--) {
+                pila.push(terminal);
+                pila.push(nuevoEstado);
+
+                pilaSemantica.push(new Atributos(tokenActual));
+
+                estado = nuevoEstado;
+                pos++;
+
+            } else if (resultado.matches("^r\\d+$")) {
+           
+                // Reduccion
+                int numProduccion = Integer.parseInt(resultado.substring(1));
+                AnalizadorSemantico.Produccion p = semantica.getProduccion(numProduccion);
+
+                boolean esEpsilon = p.getDerecha().size() == 1 && p.getDerecha().get(0).equals("Ɛ");
+
+                int longitudDerecha = esEpsilon ? 0 : p.getDerecha().size();
+
+                Atributos[] atributosHijos = new Atributos[longitudDerecha];
+                for (int i = longitudDerecha - 1; i >= 0; i--) {
                     atributosHijos[i] = pilaSemantica.pop();
                 }
 
-                // Es reduccion, por lo que se extre el doble
-                int elementosAExtraer = elementosDerecha * 2;
-                for (int i = 0; i < elementosAExtraer; i++) {
+                // Desapilar dos (símbolo, estado) de la pila sintactica
+                int elementosADesapilar = longitudDerecha * 2;
+                for (int i = 0; i < elementosADesapilar; i++) {
                     pila.pop();
                 }
 
+                // Ejecutar la accion semantica
                 Atributos atributoPadre = semantica.ejecutarAccion(p.getAccion(), atributosHijos);
-                
                 pilaSemantica.push(atributoPadre);
-            
+
+                // El tope de la pila ahora es el estado anterior a la reduccion
                 String estadoAnterior = pila.peek();
                 pila.push(p.getIzquierda());
 
+                // Consultar el estado que sigue
                 String gotoResult = tablaTransiciones.getTransition(estadoAnterior, p.getIzquierda());
 
-                if (gotoResult == null) {
+                if (gotoResult == null || gotoResult.isEmpty()) {
                     error = true;
                     // ERRORALBERTO
                     break;
@@ -96,9 +132,11 @@ public class AnalizadorSintactico {
 
                 pila.push(gotoResult);
                 estado = gotoResult;
-                
-            } else if (resultado.equals("ok")) { 
+
+            } else if (resultado.equals("ok")) {
+                // Aceptacion, haber que le ponemos aqui.
                 break;
+
             } else {
                 error = true;
                 // ERRORALBERTO
