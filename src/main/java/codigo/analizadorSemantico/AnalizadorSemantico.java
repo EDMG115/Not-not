@@ -14,7 +14,7 @@ public class AnalizadorSemantico {
 
     public TablaSimbolos tablaGlobal = new TablaSimbolos();
     public AccionesSemanticas acciones = new AccionesSemanticas(tablaGlobal);
-    
+
 
     public AnalizadorSemantico() {
         try {
@@ -47,13 +47,6 @@ public class AnalizadorSemantico {
         }
 
     }
-
-    // Método que reporta mensajes
-    private void reportar(String msg) {
-        mensajes.add(msg);
-        System.out.println(msg);
-    }
-
     public Produccion getProduccion(int numProduccion) {
         return producciones.get(numProduccion);
     }

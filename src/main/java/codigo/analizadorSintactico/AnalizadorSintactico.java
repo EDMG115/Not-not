@@ -6,6 +6,7 @@ import java.util.Stack;
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
 import codigo.analizadorSemantico.Atributos;
+import java.util.List;
 
 public class AnalizadorSintactico {
 
@@ -168,6 +169,6 @@ public class AnalizadorSintactico {
     }
 
     public List<String> getMensajes() {
-        return semantica.mensajes;
+        return semantica.acciones.getListaMensajes();
     }
 }

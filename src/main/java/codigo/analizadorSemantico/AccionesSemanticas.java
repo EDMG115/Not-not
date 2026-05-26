@@ -7,7 +7,10 @@ import java.util.List;
 public class AccionesSemanticas {
 
     private final TablaSimbolos tablaGlobal;
-
+    //nota 25-05-26 de Lman: utilizar el metodo reportar para cualquier error
+    //o exito
+    private List<String> mensajes= new ArrayList<>(); 
+    
     public AccionesSemanticas(TablaSimbolos tablaGlobal) {
         this.tablaGlobal = tablaGlobal;
     }
@@ -606,5 +609,13 @@ public class AccionesSemanticas {
             if (!params.get(i).equals(args.get(i))) return false;
         }
         return true;
+    }
+    public List<String> getListaMensajes(){
+        return mensajes;
+    }
+    // Método que reporta mensajes
+    private void reportar(String msg) {
+        mensajes.add(msg);
+        System.out.println(msg);
     }
 }
