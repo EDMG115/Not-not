@@ -1,1 +1,0 @@
-packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"l":"codigo"},{"l":"codigo.analizadorLexico"},{"l":"codigo.analizadorSemantico"},{"l":"codigo.analizadorSintactico"},{"l":"vista"}];updateSearchResults();
