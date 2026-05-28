@@ -10,8 +10,7 @@ public class ErrorCompilacion {
     public final String lexema;
     public final String sugerencia;
 
-    public ErrorCompilacion(Fase fase, String codigo, String mensaje,
-                            int linea, int columna, String lexema, String sugerencia) {
+    public ErrorCompilacion(Fase fase, String codigo, String mensaje, int linea, int columna, String lexema, String sugerencia) {
         this.fase = fase;
         this.codigo = codigo;
         this.mensaje = mensaje;

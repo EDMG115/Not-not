@@ -21,11 +21,18 @@ public class Ventana extends JFrame {
 
     private JTextPane areaEscritura;
     private JTextPane areaNumeros;
+
     private JTable tablaResultados;
     private DefaultTableModel modeloTabla;
+
+    private JTable tablaComprobacion;
+    private DefaultTableModel modeloTablaComprobacion;
+
+    private JButton btnVerTablaComprobacion;
+    private JButton btnVolverComprobacion;
+
     private JTextArea consola;
 
-    // NUEVO: Agregamos los botones para el zoom
     private JButton btnEjecutar, btnEjemplo, btnCopiar, btnVerTabla, btnVolverEditor, btnAumentarFuente, btnDisminuirFuente;
     private JPanel panelCards;
     private CardLayout cardLayout;
@@ -46,8 +53,7 @@ public class Ventana extends JFrame {
     private final Color COLOR_CODIGO_BASE = new Color(60, 60, 60);
 
     private final Font fuenteNormal = new Font("Segoe UI", Font.PLAIN, 14);
-    
-    // NUEVO: Variable para controlar el tamaño de la fuente dinámicamente
+
     private int tamanioFuenteActual = 16;
     private Font fuenteCodigo = new Font("Consolas", Font.PLAIN, tamanioFuenteActual);
 
@@ -78,6 +84,7 @@ public class Ventana extends JFrame {
 
         crearVistaEditor();
         crearVistaTabla();
+        crearVistaComprobacion();
         crearConsolaInferior();
 
         add(panelCards, BorderLayout.CENTER);
@@ -131,13 +138,14 @@ public class Ventana extends JFrame {
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         panelBotones.setBackground(COLOR_FONDO);
 
-        // NUEVO: Instanciamos los botones de zoom y les agregamos sus listeners
         btnDisminuirFuente = crearBotonControl("-");
         btnAumentarFuente = crearBotonControl("+");
 
         btnEjemplo = crearBoton("Cargar Ejemplo", COLOR_BOTON, COLOR_TEXTO);
         btnCopiar = crearBoton("Copiar", COLOR_BOTON, COLOR_TEXTO);
+
         btnVerTabla = crearBoton("Ver Tabla de Símbolos", COLOR_PANEL, COLOR_TEXTO);
+        btnVerTablaComprobacion = crearBoton("Ver Tabla de Comprobación", COLOR_PANEL, COLOR_TEXTO);
         btnEjecutar = crearBoton("Analizar Código", COLOR_ACCENTO, Color.WHITE);
 
         panelBotones.add(btnDisminuirFuente);
@@ -148,6 +156,7 @@ public class Ventana extends JFrame {
         panelBotones.add(btnEjecutar);
         panelBotones.add(Box.createHorizontalStrut(20));
         panelBotones.add(btnVerTabla);
+        panelBotones.add(btnVerTablaComprobacion);
 
         panelEditor.add(lblTitulo, BorderLayout.NORTH);
         panelEditor.add(scrollEscritura, BorderLayout.CENTER);
@@ -157,6 +166,7 @@ public class Ventana extends JFrame {
     }
 
     private void crearVistaTabla() {
+
         JPanel panelTabla = new JPanel(new BorderLayout(0, 10));
         panelTabla.setBackground(COLOR_FONDO);
 
@@ -174,7 +184,9 @@ public class Ventana extends JFrame {
 
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         panelBotones.setBackground(COLOR_FONDO);
+
         btnVolverEditor = crearBoton("← Volver al Editor", COLOR_BOTON, COLOR_TEXTO);
+
         panelBotones.add(btnVolverEditor);
 
         panelTabla.add(lblTitulo, BorderLayout.NORTH);
@@ -182,6 +194,36 @@ public class Ventana extends JFrame {
         panelTabla.add(panelBotones, BorderLayout.SOUTH);
 
         panelCards.add(panelTabla, "TABLA");
+    }
+
+    private void crearVistaComprobacion() {
+
+        JPanel panelComprobacion = new JPanel(new BorderLayout(0, 10));
+
+        panelComprobacion.setBackground(COLOR_FONDO);
+
+        JLabel lblTitulo = new JLabel("Tabla de Comprobación");
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblTitulo.setForeground(COLOR_TEXTO);
+        modeloTablaComprobacion = new DefaultTableModel(new Object[] { "Pila", "Entrada", "Reducción" }, 0);
+        tablaComprobacion = new JTable(modeloTablaComprobacion);
+
+        estilizarTabla(tablaComprobacion);
+        JScrollPane scrollComprobacion = new JScrollPane(tablaComprobacion);
+
+        estilizarScrollPane(scrollComprobacion);
+        scrollComprobacion.getViewport().setBackground(COLOR_FONDO);
+
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+
+        panelBotones.setBackground(COLOR_FONDO);
+        btnVolverComprobacion = crearBoton("← Volver al Editor", COLOR_BOTON, COLOR_TEXTO);
+        panelBotones.add(btnVolverComprobacion);
+
+        panelComprobacion.add(lblTitulo, BorderLayout.NORTH);
+        panelComprobacion.add(scrollComprobacion, BorderLayout.CENTER);
+        panelComprobacion.add(panelBotones, BorderLayout.SOUTH);
+        panelCards.add(panelComprobacion, "COMPROBACION");
     }
 
     private void crearConsolaInferior() {
@@ -424,7 +466,7 @@ public class Ventana extends JFrame {
         // Operadores y asignación -> verde azulado
         SimpleAttributeSet operador = new SimpleAttributeSet();
         StyleConstants.setForeground(operador, new Color(0, 120, 120));
-        
+
         SimpleAttributeSet booleano = new SimpleAttributeSet();
         StyleConstants.setForeground(booleano, new Color(255, 90, 32));
 
@@ -474,7 +516,6 @@ public class Ventana extends JFrame {
         }
     }
 
-    // --- GETTERS PARA EL CONTROLADOR ---
     public JTextPane getAreaEscritura() {
         return areaEscritura;
     }
@@ -515,19 +556,35 @@ public class Ventana extends JFrame {
         return cardLayout;
     }
 
-    public JButton getBtnAumentarFuente(){
+    public JButton getBtnAumentarFuente() {
         return btnAumentarFuente;
     }
 
-    public JButton getBtnDisminuirFuente(){
+    public JButton getBtnDisminuirFuente() {
         return btnDisminuirFuente;
     }
 
-    public JTextPane getAreaNumeros(){
+    public JTextPane getAreaNumeros() {
         return areaNumeros;
     }
 
     public void printConsola(String texto) {
         consola.append("> " + texto + "\n");
+    }
+
+    public JTable getTablaComprobacion() {
+        return tablaComprobacion;
+    }
+
+    public DefaultTableModel getModeloTablaComprobacion() {
+        return modeloTablaComprobacion;
+    }
+
+    public JButton getBtnVerTablaComprobacion() {
+        return btnVerTablaComprobacion;
+    }
+
+    public JButton getBtnVolverComprobacion() {
+        return btnVolverComprobacion;
     }
 }

@@ -21,7 +21,7 @@ public class Controlador {
     private Ventana vista;
     private AnalizadorLexico analizador;
     private Timer timer;
-    
+
     // NUEVO: Variable para controlar el tamaño de la fuente desde el controlador
     private int tamanioFuenteActual = 16;
 
@@ -64,7 +64,24 @@ public class Controlador {
             vista.getCardLayout().show(vista.getPanelCards(), "EDITOR");
         });
 
-        // NUEVO: Eventos para aumentar y disminuir el tamaño de la fuente
+        // --- TABLA COMPROBACIÓN
+
+        vista.getBtnVerTabla().addActionListener(e -> {
+            vista.getCardLayout().show(vista.getPanelCards(), "TABLA");
+        });
+
+        vista.getBtnVerTablaComprobacion().addActionListener(e -> {
+            vista.getCardLayout().show(vista.getPanelCards(), "COMPROBACION");
+        });
+
+        vista.getBtnVolverEditor().addActionListener(e -> {
+            vista.getCardLayout().show(vista.getPanelCards(), "EDITOR");
+        });
+
+        vista.getBtnVolverComprobacion().addActionListener(e -> {
+            vista.getCardLayout().show(vista.getPanelCards(), "EDITOR");
+        });
+
         vista.getBtnAumentarFuente().addActionListener(e -> cambiarTamanoFuente(2));
         vista.getBtnDisminuirFuente().addActionListener(e -> cambiarTamanoFuente(-2));
 
@@ -165,20 +182,21 @@ public class Controlador {
         });
     }
 
-    // NUEVO: Método integrado en el controlador para cambiar el tamaño de la fuente
     private void cambiarTamanoFuente(int cambio) {
         tamanioFuenteActual += cambio;
-        
-        // Ponemos límites para la fuente
-        if (tamanioFuenteActual < 8) tamanioFuenteActual = 8;
-        if (tamanioFuenteActual > 48) tamanioFuenteActual = 48;
+
+        // Limites
+        if (tamanioFuenteActual < 8)
+            tamanioFuenteActual = 8;
+        if (tamanioFuenteActual > 48)
+            tamanioFuenteActual = 48;
 
         Font fuenteCodigo = new Font("Consolas", Font.PLAIN, tamanioFuenteActual);
-        
+
         vista.getAreaEscritura().setFont(fuenteCodigo);
-        vista.getAreaNumeros().setFont(fuenteCodigo); 
-        vista.getConsola().setFont(fuenteCodigo); 
-        
+        vista.getAreaNumeros().setFont(fuenteCodigo);
+        vista.getConsola().setFont(fuenteCodigo);
+
         vista.getAreaEscritura().revalidate();
         vista.getAreaNumeros().revalidate();
         vista.getAreaEscritura().repaint();
@@ -204,18 +222,17 @@ public class Controlador {
 
         String texto = vista.getAreaEscritura().getText();
 
-        // Gestor único de errores para las tres fases
         GestorErrores gestor = new GestorErrores();
 
-        // 1. Léxico
+        // 1. Lexico
         analizador.setGestor(gestor);
         ArrayList<Token> tokens = analizador.analizar(texto);
 
-        // 2. Semántico
+        // 2. Semantico
         AnalizadorSemantico semantico = new AnalizadorSemantico();
         semantico.setGestor(gestor);
 
-        // 3. Sintáctico
+        // 3. Sintactico
         AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
         sintactico.setGestor(gestor);
 
@@ -233,7 +250,7 @@ public class Controlador {
             }
             vista.printConsola(gestor.resumen());
         } else {
-            vista.printConsola("Compilación exitosa :)");
+            vista.printConsola("Compilacion exitosa :)");
         }
 
     }

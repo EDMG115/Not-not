@@ -129,8 +129,7 @@ public class CatalogoErrores {
         );
     }
 
-    public static ErrorCompilacion tiposIncompatibles(String operador, String tipoIzq,
-                                                       String tipoDer, int linea, int columna) {
+    public static ErrorCompilacion tiposIncompatibles(String operador, String tipoIzq, String tipoDer, int linea, int columna) {
         return new ErrorCompilacion(
                 Fase.SEMANTICO, "E003",
                 "No se puede aplicar el operador '" + operador + "' entre " + tipoIzq + " y " + tipoDer + ".",
@@ -139,8 +138,7 @@ public class CatalogoErrores {
         );
     }
 
-    public static ErrorCompilacion operandoNoBooleano(String operador, String tipoEncontrado,
-                                                       int linea, int columna) {
+    public static ErrorCompilacion operandoNoBooleano(String operador, String tipoEncontrado, int linea, int columna) {
         return new ErrorCompilacion(
                 Fase.SEMANTICO, "E004",
                 "El operador '" + operador + "' requiere operandos booleanos pero recibió " + tipoEncontrado + ".",
@@ -149,8 +147,7 @@ public class CatalogoErrores {
         );
     }
 
-    public static ErrorCompilacion condicionNoBooleana(String contexto, String tipoEncontrado,
-                                                        int linea, int columna) {
+    public static ErrorCompilacion condicionNoBooleana(String contexto, String tipoEncontrado, int linea, int columna) {
         return new ErrorCompilacion(
                 Fase.SEMANTICO, "E005",
                 "La condición de '" + contexto + "' debe ser booleana, no " + tipoEncontrado + ".",
@@ -168,8 +165,7 @@ public class CatalogoErrores {
         );
     }
 
-    public static ErrorCompilacion parametrosIncompatibles(String id, String esperados,
-                                                            String recibidos, int linea, int columna) {
+    public static ErrorCompilacion parametrosIncompatibles(String id, String esperados, String recibidos, int linea, int columna) {
         return new ErrorCompilacion(
                 Fase.SEMANTICO, "E007",
                 "La llamada a '" + id + "' no coincide con los parámetros esperados.",
@@ -178,8 +174,7 @@ public class CatalogoErrores {
         );
     }
 
-    public static ErrorCompilacion comparacionInvalida(String op, String tipoIzq, String tipoDer,
-                                                        int linea, int columna) {
+    public static ErrorCompilacion comparacionInvalida(String op, String tipoIzq, String tipoDer, int linea, int columna) {
         return new ErrorCompilacion(
                 Fase.SEMANTICO, "E008",
                 "Comparación inválida: '" + tipoIzq + " " + op + " " + tipoDer + "'.",
