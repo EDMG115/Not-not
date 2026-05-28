@@ -204,29 +204,35 @@ public class Controlador {
 
         String texto = vista.getAreaEscritura().getText();
 
-        // Gestor único de errores para las tres fases
+        // Gestor único de errores para las tres fases.
+        // Se detiene en el primer error: cuando el código se rompe, los errores
+        // siguientes suelen ser ruido en cascada.
         GestorErrores gestor = new GestorErrores();
 
         // 1. Léxico
         analizador.setGestor(gestor);
         ArrayList<Token> tokens = analizador.analizar(texto);
 
-        // 2. Semántico
-        AnalizadorSemantico semantico = new AnalizadorSemantico();
-        semantico.setGestor(gestor);
+        // Si el léxico ya encontró un error, no seguimos: los tokens posteriores
+        // no son confiables y el sintáctico solo daría errores derivados.
+        if (!gestor.hayErrores()) {
+            // 2. Semántico
+            AnalizadorSemantico semantico = new AnalizadorSemantico();
+            semantico.setGestor(gestor);
 
-        // 3. Sintáctico
-        AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
-        sintactico.setGestor(gestor);
+            // 3. Sintáctico (se detiene en el primer error sintáctico o semántico)
+            AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
+            sintactico.setGestor(gestor);
 
-        sintactico.analizar();
+            sintactico.analizar();
 
-        // Mensajes informativos del semántico (no errores)
-        for (String msg : sintactico.getMensajes()) {
-            vista.printConsola(msg);
+            // Mensajes informativos del semántico (no errores)
+            for (String msg : sintactico.getMensajes()) {
+                vista.printConsola(msg);
+            }
         }
 
-        // Volcar errores formateados en la consola
+        // Volcar el error (a lo sumo uno) en la consola
         if (gestor.hayErrores()) {
             for (String linea : gestor.formatear()) {
                 vista.printConsola(linea);

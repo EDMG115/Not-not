@@ -8,13 +8,24 @@ public class GestorErrores {
 
     private final List<ErrorCompilacion> errores = new ArrayList<>();
 
+    // Si está activo, en cuanto se registra el primer error se ignoran los
+    // siguientes: el código ya se rompió y los demás suelen ser ruido en cascada.
+    private boolean detenerEnPrimerError = true;
+
+    public void setDetenerEnPrimerError(boolean valor) {
+        this.detenerEnPrimerError = valor;
+    }
+
     public void reportar(ErrorCompilacion e) {
+        if (detenerEnPrimerError && !errores.isEmpty()) {
+            return;
+        }
         errores.add(e);
     }
 
     public void reportar(Fase fase, String codigo, String mensaje,
                          int linea, int columna, String lexema, String sugerencia) {
-        errores.add(new ErrorCompilacion(fase, codigo, mensaje, linea, columna, lexema, sugerencia));
+        reportar(new ErrorCompilacion(fase, codigo, mensaje, linea, columna, lexema, sugerencia));
     }
 
     public boolean hayErrores() {
@@ -52,6 +63,11 @@ public class GestorErrores {
     public String resumen() {
         if (errores.isEmpty()) {
             return "Compilación exitosa.";
+        }
+        if (detenerEnPrimerError) {
+            ErrorCompilacion e = errores.get(0);
+            return "Compilación detenida por un error " + e.fase.getEtiqueta().toLowerCase()
+                    + " en la línea " + e.linea + ". Corrígelo y vuelve a ejecutar.";
         }
         long lex = errores.stream().filter(e -> e.fase == Fase.LEXICO).count();
         long sin = errores.stream().filter(e -> e.fase == Fase.SINTACTICO).count();

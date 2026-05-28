@@ -23,6 +23,10 @@ public class AnalizadorSintactico {
     private Stack<String> pila = new Stack<>();
     private Stack<Atributos> pilaSemantica = new Stack<>();
 
+    // Por cada '{' abierto guardamos si creó un ámbito (true = bloque de método).
+    // Permite emparejar el '}' correcto para cerrar solo los ámbitos de método.
+    private Stack<Boolean> bloquesConAmbito = new Stack<>();
+
     private String resultadoFinal = "";
     private boolean error;
     private GestorErrores gestor;
@@ -146,11 +150,31 @@ public class AnalizadorSintactico {
 
         String nuevoEstado = normalizarEstado(accion.substring(1));
 
+        // Ámbito de función: solo el cuerpo de un MÉTODO crea un ámbito local.
+        // El '{' de un método siempre llega justo después de ')'; los '{' de
+        // INICIO, INCLUYE y DONDE/ENCASO/SINO vienen tras otros símbolos, así que
+        // sus variables comparten el ámbito del método (visibles en SEND, etc.).
+        boolean abreMetodo = "{".equals(terminal) && ")".equals(simboloPrevio());
+
         pila.push(terminal);
         pila.push(nuevoEstado);
         pilaSemantica.push(new Atributos(tokenActual));
 
         estado = nuevoEstado;
+
+        if (semantica != null) {
+            if ("{".equals(terminal)) {
+                if (abreMetodo) {
+                    semantica.entrarAmbito();
+                }
+                bloquesConAmbito.push(abreMetodo);
+            } else if ("}".equals(terminal)) {
+                boolean teniaAmbito = !bloquesConAmbito.isEmpty() && bloquesConAmbito.pop();
+                if (teniaAmbito) {
+                    semantica.salirAmbito();
+                }
+            }
+        }
 
         if (consumirEntrada) {
             pos++;
@@ -159,12 +183,21 @@ public class AnalizadorSintactico {
         return true;
     }
 
+    // Último símbolo de la gramática apilado (el tope de la pila es el estado).
+    private String simboloPrevio() {
+        if (pila.size() < 2) {
+            return "";
+        }
+        return pila.get(pila.size() - 2);
+    }
+
     public boolean analizar() {
         error = false;
 
         pos = 0;
         pila.clear();
         pilaSemantica.clear();
+        bloquesConAmbito.clear();
         pila.push("$");
         pila.push("q0");
         pilaSemantica.push(new Atributos());
@@ -174,6 +207,13 @@ public class AnalizadorSintactico {
         Token tokenEOF = new Token("OK", "$", 0, 1, 0, 0);
 
         while (true) {
+
+            // Si una acción semántica ya reportó un error, detenemos: el código
+            // se rompió y lo que sigue suele ser ruido en cascada.
+            if (gestor != null && gestor.hayErrores()) {
+                error = true;
+                break;
+            }
 
             Token tokenActual = (pos < tokens.size())
                     ? tokens.get(pos)
@@ -212,12 +252,9 @@ public class AnalizadorSintactico {
                 System.out.println("ERROR EN ESTADO: " + estado);
                 System.out.println("TOKEN ACTUAL: " + terminal);
 
-                // Panic-mode: descartar tokens hasta encontrar un sincronizador
-                // (';' o '}') y reanudar; si no hay, abortar.
-                if (!recuperarPanicMode()) {
-                    break;
-                }
-                continue;
+                // Detener en el primer error: no seguimos analizando porque el
+                // código ya se rompió y los demás errores serían en cascada.
+                break;
             }
 
             resultado = resultado.toLowerCase();
@@ -271,26 +308,6 @@ public class AnalizadorSintactico {
                     tokenActual.valor, esperadosStr,
                     tokenActual.linea, tokenActual.columna));
         }
-    }
-
-    private boolean recuperarPanicMode() {
-        // Avanzar hasta encontrar un sincronizador
-        while (pos < tokens.size()) {
-            Token t = tokens.get(pos);
-            if (";".equals(t.valor) || "}".equals(t.valor)) {
-                // Consumir el sincronizador y reiniciar al estado inicial
-                pos++;
-                pila.clear();
-                pilaSemantica.clear();
-                pila.push("$");
-                pila.push("q0");
-                pilaSemantica.push(new Atributos());
-                estado = "q0";
-                return true;
-            }
-            pos++;
-        }
-        return false;
     }
 
     public String getpila() {

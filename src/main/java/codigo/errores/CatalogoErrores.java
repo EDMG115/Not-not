@@ -187,4 +187,15 @@ public class CatalogoErrores {
                 "Solo puedes comparar números entre sí. Cadenas solo soportan '='."
         );
     }
+
+    public static ErrorCompilacion tipoIncompatibleReasignacion(String id, String tipoVar,
+                                                                 String tipoNuevo, int linea, int columna) {
+        return new ErrorCompilacion(
+                Fase.SEMANTICO, "E009",
+                "No se puede asignar un valor de tipo " + tipoNuevo + " a '" + id
+                        + "', que es de tipo " + tipoVar + ".",
+                linea, columna, id,
+                "Asigna un valor del mismo tipo (" + tipoVar + ") o revisa la declaración original de '" + id + "'."
+        );
+    }
 }
