@@ -121,13 +121,13 @@ public class AnalizadorSintactico {
         AnalizadorSemantico.Produccion p = semantica.getProduccion(numProduccion);
 
         int longitudDerecha = p.getDerecha().size();
-
+/* 
         System.out.println("----------------");
         System.out.println("PRODUCCION: " + p.getIzquierda() + " -> " + p.getDerecha());
         System.out.println("LONGITUD: " + longitudDerecha);
         System.out.println("PILA SINTACTICA: " + pila);
         System.out.println("PILA SEMANTICA SIZE: " + pilaSemantica.size());
-
+*/
         Atributos[] atributosHijos = new Atributos[longitudDerecha];
         for (int i = longitudDerecha - 1; i >= 0; i--) {
             atributosHijos[i] = pilaSemantica.isEmpty()
