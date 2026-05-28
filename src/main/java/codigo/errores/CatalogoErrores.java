@@ -193,4 +193,17 @@ public class CatalogoErrores {
                 "Asigna un valor del mismo tipo (" + tipoVar + ") o revisa la declaración original de '" + id + "'."
         );
     }
+    public static ErrorCompilacion divisionEntreCero(
+        int linea, int columna) {
+
+    return new ErrorCompilacion(
+            Fase.SEMANTICO,
+            "E010",
+            "División entre cero.",
+            linea,
+            columna,
+            "/",
+            "El denominador de una división no puede ser 0."
+    );
+}
 }
