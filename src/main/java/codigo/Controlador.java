@@ -222,28 +222,31 @@ public class Controlador {
 
         String texto = vista.getAreaEscritura().getText();
 
+
         GestorErrores gestor = new GestorErrores();
 
         // 1. Lexico
         analizador.setGestor(gestor);
         ArrayList<Token> tokens = analizador.analizar(texto);
 
-        // 2. Semantico
-        AnalizadorSemantico semantico = new AnalizadorSemantico();
-        semantico.setGestor(gestor);
+        if (!gestor.hayErrores()) {
+            // 2. Semántico
+            AnalizadorSemantico semantico = new AnalizadorSemantico();
+            semantico.setGestor(gestor);
 
-        // 3. Sintactico
-        AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
-        sintactico.setGestor(gestor);
+            // 3. Sintáctico (se detiene en el primer error sintáctico o semántico)
+            AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
+            sintactico.setGestor(gestor);
 
-        sintactico.analizar();
+            sintactico.analizar();
 
-        // Mensajes informativos del semántico (no errores)
-        for (String msg : sintactico.getMensajes()) {
-            vista.printConsola(msg);
+            // Mensajes informativos del semántico (no errores)
+            for (String msg : sintactico.getMensajes()) {
+                vista.printConsola(msg);
+            }
         }
 
-        // Volcar errores formateados en la consola
+        // Volcar el error (a lo sumo uno) en la consola
         if (gestor.hayErrores()) {
             for (String linea : gestor.formatear()) {
                 vista.printConsola(linea);
@@ -252,6 +255,5 @@ public class Controlador {
         } else {
             vista.printConsola("Compilacion exitosa :)");
         }
-
     }
 }

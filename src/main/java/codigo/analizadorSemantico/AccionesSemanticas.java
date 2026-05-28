@@ -28,6 +28,37 @@ public class AccionesSemanticas {
         }
     }
 
+    /**
+     * Propaga la posición (línea/columna) hacia el nodo padre tomando la primera
+     * fuente que tenga una posición válida (línea > 0). Así un error que se
+     * detecta en un nodo sintetizado (ej. una suma) conserva la línea del token
+     * original en lugar de quedar en 0,0.
+     */
+    private Atributos heredarPos(Atributos destino, Atributos... fuentes) {
+        for (Atributos f : fuentes) {
+            if (f != null && f.linea > 0) {
+                destino.linea = f.linea;
+                destino.columna = f.columna;
+                return destino;
+            }
+        }
+        return destino;
+    }
+
+    /**
+     * Indica si alguno de los tipos ya es "error". Sirve para suprimir errores
+     * en cascada: si un operando ya falló, no volvemos a reportar la operación
+     * que lo usa (el error raíz ya se mostró).
+     */
+    private boolean yaEsError(String... tipos) {
+        for (String t : tipos) {
+            if ("error".equals(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // S -> INICIO { A } FIN 
     public Atributos evaluarS(Atributos nodoA) {
         Atributos nodoS = new Atributos();
@@ -101,7 +132,7 @@ public class AccionesSemanticas {
         return padre;
     }
 
-    // V -> K : E ; 
+    // V -> K : E ;   (declarar-o-reasignar)
     public Atributos evaluarV_Declaracion(Atributos nodoK, Atributos nodoE) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
@@ -109,14 +140,24 @@ public class AccionesSemanticas {
         nodoE.TS = ts;
 
         String id = nodoK.valor;
-        TablaSimbolos.Simbolo existente = ts.buscarEnAmbitoActual(id);
+        // Buscamos en todos los ámbitos visibles (actual + englobantes).
+        TablaSimbolos.Simbolo existente = ts.buscar(id);
 
         if (existente != null) {
-            reportarSem(CatalogoErrores.variableRedeclarada(id, nodoK.linea, nodoK.columna));
-            padre.tipo = "error";
+            // Reasignación: la variable ya existe, validamos compatibilidad de tipo.
+            if (!compatibleAsignacion(existente.tipo, nodoE.tipo)) {
+                reportarSem(CatalogoErrores.tipoIncompatibleReasignacion(
+                        id, String.valueOf(existente.tipo), String.valueOf(nodoE.tipo),
+                        nodoK.linea, nodoK.columna));
+                padre.tipo = "error";
+                return padre;
+            }
+            existente.inicializada = true;
+            padre.tipo = existente.tipo;
             return padre;
         }
 
+        // Primera vez: declaramos la variable en el ámbito actual.
         boolean insertado = ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
         if (!insertado) {
             reportarSem(CatalogoErrores.variableRedeclarada(id, nodoK.linea, nodoK.columna));
@@ -128,25 +169,37 @@ public class AccionesSemanticas {
         return padre;
     }
 
-    // E -> P 
+    // Tipos compatibles para reasignar. 'error' evita errores en cascada y
+    // 'null' se puede asignar a cualquier variable.
+    private boolean compatibleAsignacion(String tipoVar, String tipoNuevo) {
+        if (tipoVar == null || tipoNuevo == null) return true;
+        if ("error".equals(tipoVar) || "error".equals(tipoNuevo)) return true;
+        if ("null".equals(tipoNuevo)) return true;
+        return tipoVar.equals(tipoNuevo);
+    }
+
+    // E -> P
     public Atributos evaluarE_P(Atributos nodoP) {
         Atributos padre = new Atributos();
         padre.TS = nodoP.TS;
         padre.tipo = nodoP.tipo;
-        return padre;
+        return heredarPos(padre, nodoP);
     }
 
-    // P -> P OR Q 
+    // P -> P OR Q
     public Atributos evaluarP_OR(Atributos nodoP1, Atributos nodoQ) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoP1.TS != null) ? nodoP1.TS : tablaGlobal;
+        heredarPos(padre, nodoP1, nodoQ);
 
         if ("bool".equals(nodoP1.tipo) && "bool".equals(nodoQ.tipo)) {
             padre.tipo = "bool";
         } else {
-            String malo = !"bool".equals(nodoP1.tipo) ? nodoP1.tipo : nodoQ.tipo;
-            reportarSem(CatalogoErrores.operandoNoBooleano("OR", String.valueOf(malo),
-                    nodoQ.linea, nodoQ.columna));
+            if (!yaEsError(nodoP1.tipo, nodoQ.tipo)) {
+                String malo = !"bool".equals(nodoP1.tipo) ? nodoP1.tipo : nodoQ.tipo;
+                reportarSem(CatalogoErrores.operandoNoBooleano("OR", String.valueOf(malo),
+                        padre.linea, padre.columna));
+            }
             padre.tipo = "error";
         }
         padre.TS = ts;
@@ -158,20 +211,23 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.TS = nodoQ.TS;
         padre.tipo = nodoQ.tipo;
-        return padre;
+        return heredarPos(padre, nodoQ);
     }
 
-    // Q -> Q AND B 
+    // Q -> Q AND B
     public Atributos evaluarQ_AND(Atributos nodoQ1, Atributos nodoB) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoQ1.TS != null) ? nodoQ1.TS : tablaGlobal;
+        heredarPos(padre, nodoQ1, nodoB);
 
         if ("bool".equals(nodoQ1.tipo) && "bool".equals(nodoB.tipo)) {
             padre.tipo = "bool";
         } else {
-            String malo = !"bool".equals(nodoQ1.tipo) ? nodoQ1.tipo : nodoB.tipo;
-            reportarSem(CatalogoErrores.operandoNoBooleano("AND", String.valueOf(malo),
-                    nodoB.linea, nodoB.columna));
+            if (!yaEsError(nodoQ1.tipo, nodoB.tipo)) {
+                String malo = !"bool".equals(nodoQ1.tipo) ? nodoQ1.tipo : nodoB.tipo;
+                reportarSem(CatalogoErrores.operandoNoBooleano("AND", String.valueOf(malo),
+                        padre.linea, padre.columna));
+            }
             padre.tipo = "error";
         }
         padre.TS = ts;
@@ -183,19 +239,22 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.TS = nodoB.TS;
         padre.tipo = nodoB.tipo;
-        return padre;
+        return heredarPos(padre, nodoB);
     }
 
-    // B -> NOT B 
+    // B -> NOT B
     public Atributos evaluarB_NOT(Atributos nodoB1) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoB1.TS != null) ? nodoB1.TS : tablaGlobal;
+        heredarPos(padre, nodoB1);
 
         if ("bool".equals(nodoB1.tipo)) {
             padre.tipo = "bool";
         } else {
-            reportarSem(CatalogoErrores.operandoNoBooleano("NOT", String.valueOf(nodoB1.tipo),
-                    nodoB1.linea, nodoB1.columna));
+            if (!yaEsError(nodoB1.tipo)) {
+                reportarSem(CatalogoErrores.operandoNoBooleano("NOT", String.valueOf(nodoB1.tipo),
+                        padre.linea, padre.columna));
+            }
             padre.tipo = "error";
         }
         padre.TS = ts;
@@ -208,6 +267,7 @@ public class AccionesSemanticas {
         TablaSimbolos ts = (nodoR.TS != null) ? nodoR.TS : tablaGlobal;
 
         nodoH.tipo_izq = nodoR.tipo;
+        heredarPos(nodoH, nodoR);
         nodoH = reevaluarH(nodoH);
 
         if (nodoH.tipo == null || nodoH.tipo.equals("ε")) {
@@ -217,26 +277,26 @@ public class AccionesSemanticas {
         }
 
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoR, nodoH);
     }
 
-    // B -> [ P ] 
+    // B -> [ P ]
     public Atributos evaluarB_Parentesis(Atributos nodoP) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoP.TS != null) ? nodoP.TS : tablaGlobal;
         padre.tipo = nodoP.tipo;
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoP);
     }
 
-    // H -> G R 
+    // H -> G R
     public Atributos evaluarH_GR(Atributos nodoG, Atributos nodoR) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoR.TS != null) ? nodoR.TS : tablaGlobal;
         padre.TS = ts;
         padre.op = nodoG.op;
         padre.tipoDer = nodoR.tipo;
-        return padre;
+        return heredarPos(padre, nodoR, nodoG);
     }
 
     // H -> ε 
@@ -247,7 +307,10 @@ public class AccionesSemanticas {
     }
 
     private Atributos reevaluarH(Atributos nodoH) {
-        if (nodoH.tipo == null || nodoH.tipo.equals("ε")) {
+        // H vacío (sin operador relacional): no hay comparación que evaluar.
+        // Antes se usaba "tipo == null", pero H -> G R llega con tipo == null
+        // (solo trae op/tipoDer), así que la comparación nunca se evaluaba.
+        if (nodoH.op == null) {
             return nodoH;
         }
         String tipoIzq = nodoH.tipo_izq;
@@ -259,9 +322,11 @@ public class AccionesSemanticas {
         } else if ("cad".equals(tipoIzq) && "cad".equals(tipoDer) && "=".equals(op)) {
             nodoH.tipo = "bool";
         } else {
-            reportarSem(CatalogoErrores.comparacionInvalida(
-                    op, String.valueOf(tipoIzq), String.valueOf(tipoDer),
-                    nodoH.linea, nodoH.columna));
+            if (!yaEsError(tipoIzq, tipoDer)) {
+                reportarSem(CatalogoErrores.comparacionInvalida(
+                        op, String.valueOf(tipoIzq), String.valueOf(tipoDer),
+                        nodoH.linea, nodoH.columna));
+            }
             nodoH.tipo = "error";
         }
         return nodoH;
@@ -284,13 +349,16 @@ public class AccionesSemanticas {
         } else if ("cad".equals(nodoR1.tipo) && "cad".equals(nodoT.tipo)) {
             padre.tipo = "cad";
         } else {
-            reportarSem(CatalogoErrores.tiposIncompatibles("+",
-                    String.valueOf(nodoR1.tipo), String.valueOf(nodoT.tipo),
-                    nodoT.linea, nodoT.columna));
+            heredarPos(padre, nodoR1, nodoT);
+            if (!yaEsError(nodoR1.tipo, nodoT.tipo)) {
+                reportarSem(CatalogoErrores.tiposIncompatibles("+",
+                        String.valueOf(nodoR1.tipo), String.valueOf(nodoT.tipo),
+                        padre.linea, padre.columna));
+            }
             padre.tipo = "error";
         }
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoR1, nodoT);
     }
 
     // R -> R - T
@@ -301,13 +369,16 @@ public class AccionesSemanticas {
         if ("num".equals(nodoR1.tipo) && "num".equals(nodoT.tipo)) {
             padre.tipo = "num";
         } else {
-            reportarSem(CatalogoErrores.tiposIncompatibles("-",
-                    String.valueOf(nodoR1.tipo), String.valueOf(nodoT.tipo),
-                    nodoT.linea, nodoT.columna));
+            heredarPos(padre, nodoR1, nodoT);
+            if (!yaEsError(nodoR1.tipo, nodoT.tipo)) {
+                reportarSem(CatalogoErrores.tiposIncompatibles("-",
+                        String.valueOf(nodoR1.tipo), String.valueOf(nodoT.tipo),
+                        padre.linea, padre.columna));
+            }
             padre.tipo = "error";
         }
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoR1, nodoT);
     }
 
     // R -> T
@@ -316,10 +387,10 @@ public class AccionesSemanticas {
         TablaSimbolos ts = (nodoT.TS != null) ? nodoT.TS : tablaGlobal;
         padre.tipo = nodoT.tipo;
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoT);
     }
 
-    // T -> T * F 
+    // T -> T * F
     public Atributos evaluarT_Mul(Atributos nodoT1, Atributos nodoF) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoT1.TS != null) ? nodoT1.TS : tablaGlobal;
@@ -327,13 +398,16 @@ public class AccionesSemanticas {
         if ("num".equals(nodoT1.tipo) && "num".equals(nodoF.tipo)) {
             padre.tipo = "num";
         } else {
-            reportarSem(CatalogoErrores.tiposIncompatibles("*",
-                    String.valueOf(nodoT1.tipo), String.valueOf(nodoF.tipo),
-                    nodoF.linea, nodoF.columna));
+            heredarPos(padre, nodoT1, nodoF);
+            if (!yaEsError(nodoT1.tipo, nodoF.tipo)) {
+                reportarSem(CatalogoErrores.tiposIncompatibles("*",
+                        String.valueOf(nodoT1.tipo), String.valueOf(nodoF.tipo),
+                        padre.linea, padre.columna));
+            }
             padre.tipo = "error";
         }
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoT1, nodoF);
     }
 
     // T -> T / F
@@ -344,13 +418,16 @@ public class AccionesSemanticas {
         if ("num".equals(nodoT1.tipo) && "num".equals(nodoF.tipo)) {
             padre.tipo = "num";
         } else {
-            reportarSem(CatalogoErrores.tiposIncompatibles("/",
-                    String.valueOf(nodoT1.tipo), String.valueOf(nodoF.tipo),
-                    nodoF.linea, nodoF.columna));
+            heredarPos(padre, nodoT1, nodoF);
+            if (!yaEsError(nodoT1.tipo, nodoF.tipo)) {
+                reportarSem(CatalogoErrores.tiposIncompatibles("/",
+                        String.valueOf(nodoT1.tipo), String.valueOf(nodoF.tipo),
+                        padre.linea, padre.columna));
+            }
             padre.tipo = "error";
         }
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoT1, nodoF);
     }
 
     // T -> F
@@ -359,7 +436,7 @@ public class AccionesSemanticas {
         TablaSimbolos ts = (nodoF.TS != null) ? nodoF.TS : tablaGlobal;
         padre.tipo = nodoF.tipo;
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoF);
     }
 
     // F -> K O 
@@ -397,31 +474,31 @@ public class AccionesSemanticas {
         }
 
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoK);
     }
 
-    // F -> num 
+    // F -> num
     public Atributos evaluarF_Num(Atributos nodoNum) {
         Atributos padre = new Atributos();
         padre.tipo = "num";
         padre.TS = nodoNum.TS != null ? nodoNum.TS : tablaGlobal;
-        return padre;
+        return heredarPos(padre, nodoNum);
     }
 
-    // F -> cad 
+    // F -> cad
     public Atributos evaluarF_Cad(Atributos nodoCad) {
         Atributos padre = new Atributos();
         padre.tipo = "cad";
         padre.TS = nodoCad.TS != null ? nodoCad.TS : tablaGlobal;
-        return padre;
+        return heredarPos(padre, nodoCad);
     }
 
-    // F -> bool 
+    // F -> bool
     public Atributos evaluarF_Bool(Atributos nodoBool) {
         Atributos padre = new Atributos();
         padre.tipo = "bool";
         padre.TS = nodoBool.TS != null ? nodoBool.TS : tablaGlobal;
-        return padre;
+        return heredarPos(padre, nodoBool);
     }
 
     // F -> null
@@ -430,16 +507,16 @@ public class AccionesSemanticas {
         // nodoNull.tipo ya es "null"
         padre.tipo = "null";
         padre.TS = nodoNull.TS != null ? nodoNull.TS : tablaGlobal;
-        return padre;
+        return heredarPos(padre, nodoNull);
     }
 
-    // F -> ( E ) 
+    // F -> ( E )
     public Atributos evaluarF_Parentesis(Atributos nodoE) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoE.TS != null) ? nodoE.TS : tablaGlobal;
         padre.tipo = nodoE.tipo;
         padre.TS = ts;
-        return padre;
+        return heredarPos(padre, nodoE);
     }
 
     // O -> ( Z ) 

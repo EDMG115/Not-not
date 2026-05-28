@@ -23,6 +23,15 @@ public class AnalizadorSemantico {
         acciones.setGestor(gestor);
     }
 
+    // Manejo de ámbitos: el parser las invoca al abrir '{' y cerrar '}' un bloque.
+    public void entrarAmbito() {
+        tablaGlobal.entrarBloque();
+    }
+
+    public void salirAmbito() {
+        tablaGlobal.salirBloque();
+    }
+
 
     public AnalizadorSemantico() {
         try {
