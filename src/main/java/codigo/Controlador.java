@@ -7,6 +7,7 @@ package codigo;
 
 import java.awt.Font;
 import java.util.ArrayList;
+import java.util.List;
 import javax.swing.Timer;
 
 import codigo.analizadorLexico.AnalizadorLexico;
@@ -14,14 +15,15 @@ import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
 import codigo.analizadorSintactico.AnalizadorSintactico;
 import codigo.analizadorSintactico.AnalizadorSintactico.PasoComprobacion;
+import codigo.errores.ErrorCompilacion;
 import codigo.errores.GestorErrores;
 import vista.Ventana;
 
 public class Controlador {
 
-    private Ventana vista;
-    private AnalizadorLexico analizador;
-    private Timer timer;
+    private final Ventana vista;
+    private final AnalizadorLexico analizador;
+    private Timer timerEnVivo;
 
     private int tamanioFuenteActual = 16;
 
@@ -33,13 +35,13 @@ public class Controlador {
 
     private void asignarEventos() {
 
-        timer = new Timer(400, e -> analizadorLexico());
-        timer.setRepeats(false);
+        timerEnVivo = new Timer(400, e -> analisisEnVivo());
+        timerEnVivo.setRepeats(false);
 
         vista.getAreaEscritura().getDocument().addDocumentListener(
                 new javax.swing.event.DocumentListener() {
-                    @Override public void insertUpdate(javax.swing.event.DocumentEvent e)  { timer.restart(); }
-                    @Override public void removeUpdate(javax.swing.event.DocumentEvent e)  { timer.restart(); }
+                    @Override public void insertUpdate(javax.swing.event.DocumentEvent e)  { timerEnVivo.restart(); }
+                    @Override public void removeUpdate(javax.swing.event.DocumentEvent e)  { timerEnVivo.restart(); }
                     @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { /* no reiniciar */ }
                 });
 
@@ -59,10 +61,8 @@ public class Controlador {
         vista.getBtnDisminuirFuente().addActionListener(e -> cambiarTamanoFuente(-2));
 
         vista.getBtnEjecutar().addActionListener(e -> {
-            analizadorLexico();
-            vista.printConsola("Ejecutando...");
-            ejecutarCompilacion();
-            vista.printConsola("Da clic en 'Ver Tabla de Comprobación' para ver los pasos del análisis sintáctico.");
+            timerEnVivo.stop();
+            compilacionCompleta();
         });
 
         vista.getBtnEjemplo().addActionListener(e -> {
@@ -149,8 +149,101 @@ public class Controlador {
         vista.getBtnCopiar().addActionListener(e -> {
             vista.getAreaEscritura().selectAll();
             vista.getAreaEscritura().copy();
-            vista.printConsola("Codigo copiado.");
+            vista.printConsola("Código copiado.");
         });
+    }
+
+    private void analisisEnVivo() {
+        String texto = vista.getAreaEscritura().getText();
+
+        GestorErrores gestor = new GestorErrores();
+        analizador.setGestor(gestor);
+        ArrayList<Token> tokens = analizador.analizar(texto);
+
+        actualizarTablaSimbolos(tokens);
+        vista.colorearCodigo(tokens);
+        marcarErroresEnVista(gestor);
+    }
+
+    private void compilacionCompleta() {
+        String texto = vista.getAreaEscritura().getText();
+
+        GestorErrores gestor = new GestorErrores();
+        analizador.setGestor(gestor);
+        ArrayList<Token> tokens = analizador.analizar(texto);
+
+        actualizarTablaSimbolos(tokens);
+        vista.colorearCodigo(tokens);
+        vista.getModeloTablaComprobacion().setRowCount(0);
+
+        vista.printConsola("Ejecutando...");
+
+        if (!gestor.hayErrores()) {
+            AnalizadorSemantico semantico = new AnalizadorSemantico();
+            semantico.setGestor(gestor);
+
+            AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
+            sintactico.setGestor(gestor);
+            sintactico.analizar();
+
+            llenarTablaComprobacion(sintactico);
+
+            
+            for (String msg : sintactico.getMensajes()) {
+                vista.printConsola(msg);
+            }
+            
+        }
+
+        if (gestor.hayErrores()) {
+            /* 
+            for (String linea : gestor.formatear()) {
+                vista.printConsola(linea);
+            }
+            */
+            vista.printConsola(gestor.resumen());
+        } else {
+            vista.printConsola("Compilación exitosa :)");
+        }
+
+        vista.printConsola("Da clic en 'Ver Tabla de Comprobación' para ver los pasos del análisis sintáctico.");
+
+        marcarErroresEnVista(gestor);
+    }
+
+    private void actualizarTablaSimbolos(ArrayList<Token> tokens) {
+        vista.getModeloTabla().setRowCount(0);
+        for (Token t : tokens) {
+            vista.getModeloTabla().addRow(new Object[]{t.tipo, t.valor});
+        }
+    }
+
+    private void marcarErroresEnVista(GestorErrores gestor) {
+        List<int[]> posiciones = new ArrayList<>();
+        List<String> mensajes  = new ArrayList<>();
+        for (ErrorCompilacion e : gestor.getErrores()) {
+            int longitud = (e.lexema != null && !e.lexema.isEmpty()) ? e.lexema.length() : 1;
+            posiciones.add(new int[]{e.linea, e.columna, longitud});
+            mensajes.add(construirTooltip(e));
+        }
+        vista.marcarErrores(posiciones, mensajes);
+    }
+
+    private String construirTooltip(ErrorCompilacion e) {
+        StringBuilder sb = new StringBuilder("<html>");
+        sb.append("<b>[").append(e.fase.getEtiqueta()).append(" ").append(e.codigo).append("]</b><br>");
+        sb.append(e.mensaje);
+        if (e.sugerencia != null && !e.sugerencia.isEmpty()) {
+            sb.append("<br><i>").append(e.sugerencia).append("</i>");
+        }
+        sb.append("</html>");
+        return sb.toString();
+    }
+
+    private void llenarTablaComprobacion(AnalizadorSintactico sintactico) {
+        for (PasoComprobacion paso : sintactico.getPasos()) {
+            vista.getModeloTablaComprobacion().addRow(new Object[]{paso.pila, paso.entrada, paso.accion});
+        }
     }
 
     private void cambiarTamanoFuente(int cambio) {
@@ -165,63 +258,5 @@ public class Controlador {
         vista.getAreaNumeros().revalidate();
         vista.getAreaEscritura().repaint();
         vista.getAreaNumeros().repaint();
-    }
-
-    private void analizadorLexico() {
-        String texto = vista.getAreaEscritura().getText();
-        ArrayList<AnalizadorLexico.Token> tokens = analizador.analizar(texto);
-
-        vista.getModeloTabla().setRowCount(0);
-        for (AnalizadorLexico.Token t : tokens) {
-            vista.getModeloTabla().addRow(new Object[]{t.tipo, t.valor});
-        }
-
-        vista.colorearCodigo(tokens);
-    }
-
-    private void ejecutarCompilacion() {
-
-        String texto = vista.getAreaEscritura().getText();
-
-        GestorErrores gestor = new GestorErrores();
-
-        // 1. Léxico
-        analizador.setGestor(gestor);
-        ArrayList<Token> tokens = analizador.analizar(texto);
-
-        vista.getModeloTablaComprobacion().setRowCount(0);
-
-        if (!gestor.hayErrores()) {
-            // 2. Semántico
-            AnalizadorSemantico semantico = new AnalizadorSemantico();
-            semantico.setGestor(gestor);
-
-            // 3. Sintáctico
-            AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
-            sintactico.setGestor(gestor);
-            sintactico.analizar();
-
-            llenarTablaComprobacion(sintactico);
-
-            for (String msg : sintactico.getMensajes()) {
-                vista.printConsola(msg);
-            }
-        }
-
-        if (gestor.hayErrores()) {
-            for (String linea : gestor.formatear()) {
-                vista.printConsola(linea);
-            }
-            vista.printConsola(gestor.resumen());
-        } else {
-            vista.printConsola("Compilacion exitosa :)");
-        }
-    }
-
-    private void llenarTablaComprobacion(AnalizadorSintactico sintactico) {
-        for (PasoComprobacion paso : sintactico.getPasos()) {
-            vista.getModeloTablaComprobacion().addRow(
-                    new Object[]{paso.pila, paso.entrada, paso.accion});
-        }
     }
 }
