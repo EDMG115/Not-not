@@ -62,14 +62,21 @@ public class AnalizadorSintactico {
         }
     }
 
-
     private String pilaAString() {
         StringBuilder sb = new StringBuilder();
+
         for (String s : pila) {
+
             if (sb.length() > 0)
                 sb.append(" ");
-            sb.append(s);
+
+            if (s.matches("^q\\d+$")) {
+                sb.append(s.substring(1)); // quitar la q
+            } else {
+                sb.append(s);
+            }
         }
+
         return sb.toString();
     }
 
@@ -283,7 +290,7 @@ public class AnalizadorSintactico {
                 }
 
             } else if (resultado.equals("ok")) {
-                registrarPaso("OK (aceptar)");
+                registrarPaso("OK");
                 break;
 
             } else {

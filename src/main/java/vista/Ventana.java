@@ -8,14 +8,20 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
+
 import java.awt.*;
 import java.awt.event.*;
 import java.util.ArrayList;
+import javax.swing.text.Element;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 
 import codigo.analizadorLexico.AnalizadorLexico;
+
+import java.util.List;
 
 public class Ventana extends JFrame {
 
@@ -58,10 +64,19 @@ public class Ventana extends JFrame {
     private Font fuenteCodigo = new Font("Consolas", Font.PLAIN, tamanioFuenteActual);
 
     private int xMouse, yMouse;
-    private int lineasActuales = 0; // Control para evitar bugs de scroll en la numeración
+    private int lineasActuales = 0;
+
+    private final List<int[]> regionesError = new ArrayList<>();
+    private final List<String> mensajesError = new ArrayList<>();
 
     public Ventana() {
         super("Analizador Lexico");
+
+        UIManager.put("ToolTip.background", COLOR_ACCENTO);
+        UIManager.put("ToolTip.foreground", Color.WHITE);
+
+        ToolTipManager.sharedInstance().setDismissDelay(Integer.MAX_VALUE);
+
         setUndecorated(true);
         crearVista();
         setVisible(true);
@@ -132,6 +147,23 @@ public class Ventana extends JFrame {
 
             public void changedUpdate(DocumentEvent e) {
                 actualizarLineas();
+            }
+        });
+
+        areaEscritura.addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                @SuppressWarnings("deprecation")
+                int pos = areaEscritura.viewToModel(e.getPoint());
+                String tooltip = null;
+                for (int i = 0; i < regionesError.size(); i++) {
+                    int[] rango = regionesError.get(i);
+                    if (pos >= rango[0] && pos < rango[1]) {
+                        tooltip = mensajesError.get(i);
+                        break;
+                    }
+                }
+                areaEscritura.setToolTipText(tooltip);
             }
         });
 
@@ -207,6 +239,22 @@ public class Ventana extends JFrame {
         lblTitulo.setForeground(COLOR_TEXTO);
         modeloTablaComprobacion = new DefaultTableModel(new Object[] { "Pila", "Entrada", "Reducción" }, 0);
         tablaComprobacion = new JTable(modeloTablaComprobacion);
+
+        TableColumnModel columnModel = tablaComprobacion.getColumnModel();
+
+        TableColumn columna1 = columnModel.getColumn(1);
+
+        DefaultTableCellRenderer renderRight = new DefaultTableCellRenderer();
+        renderRight.setHorizontalAlignment(SwingConstants.RIGHT);
+
+        columna1.setCellRenderer(renderRight);
+
+        TableColumn columna2 = columnModel.getColumn(2);
+
+        DefaultTableCellRenderer renderCenter = new DefaultTableCellRenderer();
+        renderCenter.setHorizontalAlignment(SwingConstants.CENTER);
+
+        columna2.setCellRenderer(renderCenter);
 
         estilizarTabla(tablaComprobacion);
         JScrollPane scrollComprobacion = new JScrollPane(tablaComprobacion);
@@ -433,6 +481,10 @@ public class Ventana extends JFrame {
     }
 
     public void colorearCodigo(ArrayList<AnalizadorLexico.Token> tokens) {
+        regionesError.clear();
+        mensajesError.clear();
+        areaEscritura.setToolTipText(null);
+
         StyledDocument doc = areaEscritura.getStyledDocument();
 
         SimpleAttributeSet base = new SimpleAttributeSet();
@@ -586,5 +638,41 @@ public class Ventana extends JFrame {
 
     public JButton getBtnVolverComprobacion() {
         return btnVolverComprobacion;
+    }
+
+    public void marcarErrores(List<int[]> posiciones, List<String> mensajes) {
+        regionesError.clear();
+        mensajesError.clear();
+
+        StyledDocument doc = areaEscritura.getStyledDocument();
+
+        SimpleAttributeSet errorStyle = new SimpleAttributeSet();
+        StyleConstants.setUnderline(errorStyle, true);
+        StyleConstants.setForeground(errorStyle, new Color(200, 40, 40));
+        StyleConstants.setBackground(errorStyle, new Color(255, 235, 235));
+
+        for (int i = 0; i < posiciones.size(); i++) {
+            int[] pos = posiciones.get(i);
+            int lineaIdx = pos[0] - 1;
+            int col = Math.max(0, pos[1] - 1);
+            int longitud = pos[2];
+
+            Element root = doc.getDefaultRootElement();
+            if (lineaIdx < 0 || lineaIdx >= root.getElementCount())
+                continue;
+
+            Element lineElem = root.getElement(lineaIdx);
+            int lineStart = lineElem.getStartOffset();
+            int lineEnd = lineElem.getEndOffset() - 1;
+
+            int start = Math.min(lineStart + col, lineEnd);
+            int len = Math.min(longitud, doc.getLength() - start);
+            if (len <= 0)
+                continue;
+
+            doc.setCharacterAttributes(start, len, errorStyle, false);
+            regionesError.add(new int[] { start, start + len });
+            mensajesError.add(mensajes.get(i));
+        }
     }
 }

@@ -23,8 +23,7 @@ public class GestorErrores {
         errores.add(e);
     }
 
-    public void reportar(Fase fase, String codigo, String mensaje,
-                         int linea, int columna, String lexema, String sugerencia) {
+    public void reportar(Fase fase, String codigo, String mensaje, int linea, int columna, String lexema, String sugerencia) {
         reportar(new ErrorCompilacion(fase, codigo, mensaje, linea, columna, lexema, sugerencia));
     }
 
