@@ -13,6 +13,7 @@ import codigo.analizadorLexico.AnalizadorLexico;
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
 import codigo.analizadorSintactico.AnalizadorSintactico;
+import codigo.analizadorSintactico.AnalizadorSintactico.PasoComprobacion;
 import codigo.errores.GestorErrores;
 import vista.Ventana;
 
@@ -22,78 +23,48 @@ public class Controlador {
     private AnalizadorLexico analizador;
     private Timer timer;
 
-    // NUEVO: Variable para controlar el tamaño de la fuente desde el controlador
     private int tamanioFuenteActual = 16;
 
     public Controlador(Ventana vista, AnalizadorLexico analizador) {
-        this.vista = vista;
+        this.vista     = vista;
         this.analizador = analizador;
         asignarEventos();
     }
 
     private void asignarEventos() {
 
-        timer = new Timer(400, e -> {
-            analizadorLexico();
-        });
-        timer.setRepeats(false); // importante: solo una vez
+        timer = new Timer(400, e -> analizadorLexico());
+        timer.setRepeats(false);
 
-        vista.getAreaEscritura().getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            @Override
-            public void insertUpdate(javax.swing.event.DocumentEvent e) {
-                timer.restart();
-            }
+        vista.getAreaEscritura().getDocument().addDocumentListener(
+                new javax.swing.event.DocumentListener() {
+                    @Override public void insertUpdate(javax.swing.event.DocumentEvent e)  { timer.restart(); }
+                    @Override public void removeUpdate(javax.swing.event.DocumentEvent e)  { timer.restart(); }
+                    @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { /* no reiniciar */ }
+                });
 
-            @Override
-            public void removeUpdate(javax.swing.event.DocumentEvent e) {
-                timer.restart();
-            }
+        vista.getBtnVerTabla().addActionListener(e ->
+                vista.getCardLayout().show(vista.getPanelCards(), "TABLA"));
 
-            @Override
-            public void changedUpdate(javax.swing.event.DocumentEvent e) {
-                // No reiniciar: este evento lo dispara el propio setCharacterAttributes
-            }
-        });
+        vista.getBtnVerTablaComprobacion().addActionListener(e ->
+                vista.getCardLayout().show(vista.getPanelCards(), "COMPROBACION"));
 
-        // --- NAVEGACIÓN ---
-        vista.getBtnVerTabla().addActionListener(e -> {
-            vista.getCardLayout().show(vista.getPanelCards(), "TABLA");
-        });
+        vista.getBtnVolverEditor().addActionListener(e ->
+                vista.getCardLayout().show(vista.getPanelCards(), "EDITOR"));
 
-        vista.getBtnVolverEditor().addActionListener(e -> {
-            vista.getCardLayout().show(vista.getPanelCards(), "EDITOR");
-        });
+        vista.getBtnVolverComprobacion().addActionListener(e ->
+                vista.getCardLayout().show(vista.getPanelCards(), "EDITOR"));
 
-        // --- TABLA COMPROBACIÓN
-
-        vista.getBtnVerTabla().addActionListener(e -> {
-            vista.getCardLayout().show(vista.getPanelCards(), "TABLA");
-        });
-
-        vista.getBtnVerTablaComprobacion().addActionListener(e -> {
-            vista.getCardLayout().show(vista.getPanelCards(), "COMPROBACION");
-        });
-
-        vista.getBtnVolverEditor().addActionListener(e -> {
-            vista.getCardLayout().show(vista.getPanelCards(), "EDITOR");
-        });
-
-        vista.getBtnVolverComprobacion().addActionListener(e -> {
-            vista.getCardLayout().show(vista.getPanelCards(), "EDITOR");
-        });
-
-        vista.getBtnAumentarFuente().addActionListener(e -> cambiarTamanoFuente(2));
+        vista.getBtnAumentarFuente().addActionListener(e  -> cambiarTamanoFuente( 2));
         vista.getBtnDisminuirFuente().addActionListener(e -> cambiarTamanoFuente(-2));
 
-        // ANALIZADOR SINTACTICO
         vista.getBtnEjecutar().addActionListener(e -> {
             analizadorLexico();
             vista.printConsola("Ejecutando...");
             ejecutarCompilacion();
-            vista.printConsola("da clic para ver la tabla de símbolos");
+            vista.printConsola("Da clic en 'Ver Tabla de Comprobación' para ver los pasos del análisis sintáctico.");
         });
 
-        // --- ACCIONES EXTRAS ---
         vista.getBtnEjemplo().addActionListener(e -> {
             String codigoEjemplo = """
                     INICIO {
@@ -183,16 +154,9 @@ public class Controlador {
     }
 
     private void cambiarTamanoFuente(int cambio) {
-        tamanioFuenteActual += cambio;
-
-        // Limites
-        if (tamanioFuenteActual < 8)
-            tamanioFuenteActual = 8;
-        if (tamanioFuenteActual > 48)
-            tamanioFuenteActual = 48;
+        tamanioFuenteActual = Math.max(8, Math.min(48, tamanioFuenteActual + cambio));
 
         Font fuenteCodigo = new Font("Consolas", Font.PLAIN, tamanioFuenteActual);
-
         vista.getAreaEscritura().setFont(fuenteCodigo);
         vista.getAreaNumeros().setFont(fuenteCodigo);
         vista.getConsola().setFont(fuenteCodigo);
@@ -207,12 +171,9 @@ public class Controlador {
         String texto = vista.getAreaEscritura().getText();
         ArrayList<AnalizadorLexico.Token> tokens = analizador.analizar(texto);
 
-        // Limpiar tabla
         vista.getModeloTabla().setRowCount(0);
-
-        // Llenar tabla y consola
         for (AnalizadorLexico.Token t : tokens) {
-            vista.getModeloTabla().addRow(new Object[] { t.tipo, t.valor });
+            vista.getModeloTabla().addRow(new Object[]{t.tipo, t.valor});
         }
 
         vista.colorearCodigo(tokens);
@@ -222,31 +183,31 @@ public class Controlador {
 
         String texto = vista.getAreaEscritura().getText();
 
-
         GestorErrores gestor = new GestorErrores();
 
-        // 1. Lexico
+        // 1. Léxico
         analizador.setGestor(gestor);
         ArrayList<Token> tokens = analizador.analizar(texto);
+
+        vista.getModeloTablaComprobacion().setRowCount(0);
 
         if (!gestor.hayErrores()) {
             // 2. Semántico
             AnalizadorSemantico semantico = new AnalizadorSemantico();
             semantico.setGestor(gestor);
 
-            // 3. Sintáctico (se detiene en el primer error sintáctico o semántico)
+            // 3. Sintáctico
             AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
             sintactico.setGestor(gestor);
-
             sintactico.analizar();
 
-            // Mensajes informativos del semántico (no errores)
+            llenarTablaComprobacion(sintactico);
+
             for (String msg : sintactico.getMensajes()) {
                 vista.printConsola(msg);
             }
         }
 
-        // Volcar el error (a lo sumo uno) en la consola
         if (gestor.hayErrores()) {
             for (String linea : gestor.formatear()) {
                 vista.printConsola(linea);
@@ -254,6 +215,13 @@ public class Controlador {
             vista.printConsola(gestor.resumen());
         } else {
             vista.printConsola("Compilacion exitosa :)");
+        }
+    }
+
+    private void llenarTablaComprobacion(AnalizadorSintactico sintactico) {
+        for (PasoComprobacion paso : sintactico.getPasos()) {
+            vista.getModeloTablaComprobacion().addRow(
+                    new Object[]{paso.pila, paso.entrada, paso.accion});
         }
     }
 }

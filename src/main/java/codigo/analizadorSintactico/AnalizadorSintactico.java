@@ -23,13 +23,29 @@ public class AnalizadorSintactico {
     private Stack<String> pila = new Stack<>();
     private Stack<Atributos> pilaSemantica = new Stack<>();
 
-    // Por cada '{' abierto guardamos si creó un ámbito (true = bloque de método).
-    // Permite emparejar el '}' correcto para cerrar solo los ámbitos de método.
     private Stack<Boolean> bloquesConAmbito = new Stack<>();
 
     private String resultadoFinal = "";
     private boolean error;
     private GestorErrores gestor;
+
+    public static class PasoComprobacion {
+        public final String pila;
+        public final String entrada;
+        public final String accion;
+
+        public PasoComprobacion(String pila, String entrada, String accion) {
+            this.pila = pila;
+            this.entrada = entrada;
+            this.accion = accion;
+        }
+    }
+
+    private final List<PasoComprobacion> pasos = new ArrayList<>();
+
+    public List<PasoComprobacion> getPasos() {
+        return pasos;
+    }
 
     public AnalizadorSintactico(
             ArrayList<Token> tokens,
@@ -44,6 +60,32 @@ public class AnalizadorSintactico {
         if (semantica != null) {
             semantica.setGestor(gestor);
         }
+    }
+
+
+    private String pilaAString() {
+        StringBuilder sb = new StringBuilder();
+        for (String s : pila) {
+            if (sb.length() > 0)
+                sb.append(" ");
+            sb.append(s);
+        }
+        return sb.toString();
+    }
+
+    private String entradaAString() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = pos; i < tokens.size(); i++) {
+            Token t = tokens.get(i);
+            sb.append(tokenATerminal(t));
+            sb.append(" ");
+        }
+        sb.append("$");
+        return sb.toString().trim();
+    }
+
+    private void registrarPaso(String accion) {
+        pasos.add(new PasoComprobacion(pilaAString(), entradaAString(), accion));
     }
 
     private String tokenATerminal(Token t) {
@@ -82,25 +124,18 @@ public class AnalizadorSintactico {
 
         System.out.println("----------------");
         System.out.println("PRODUCCION: " + p.getIzquierda() + " -> " + p.getDerecha());
-
         System.out.println("LONGITUD: " + longitudDerecha);
-
         System.out.println("PILA SINTACTICA: " + pila);
-
         System.out.println("PILA SEMANTICA SIZE: " + pilaSemantica.size());
 
         Atributos[] atributosHijos = new Atributos[longitudDerecha];
         for (int i = longitudDerecha - 1; i >= 0; i--) {
-
-            if (!pilaSemantica.isEmpty()) {
-                atributosHijos[i] = pilaSemantica.pop();
-            } else {
-                atributosHijos[i] = new Atributos();
-            }
+            atributosHijos[i] = pilaSemantica.isEmpty()
+                    ? new Atributos()
+                    : pilaSemantica.pop();
         }
 
         int elementosADesapilar = longitudDerecha * 2;
-
         if (pila.size() < elementosADesapilar) {
             System.out.println("ERROR: PILA SINTACTICA INSUFICIENTE");
             return false;
@@ -111,31 +146,21 @@ public class AnalizadorSintactico {
         }
 
         Atributos atributoPadre = semantica.ejecutarAccion(p.getAccion(), atributosHijos);
-
-        if (atributoPadre == null) {
+        if (atributoPadre == null)
             atributoPadre = new Atributos();
-        }
-
         pilaSemantica.push(atributoPadre);
 
         if (pila.isEmpty()) {
             System.out.println("ERROR: PILA VACIA DESPUES DE REDUCCION");
-
             return false;
         }
 
         String estadoAnterior = pila.peek();
-
         pila.push(p.getIzquierda());
 
-        String gotoResult = tablaTransiciones.getTransition(
-                estadoAnterior,
-                p.getIzquierda());
-
+        String gotoResult = tablaTransiciones.getTransition(estadoAnterior, p.getIzquierda());
         if (gotoResult == null || gotoResult.isEmpty()) {
-
             System.out.println("ERROR GOTO: " + estadoAnterior + " + " + p.getIzquierda());
-
             return false;
         }
 
@@ -150,10 +175,6 @@ public class AnalizadorSintactico {
 
         String nuevoEstado = normalizarEstado(accion.substring(1));
 
-        // Ámbito de función: solo el cuerpo de un MÉTODO crea un ámbito local.
-        // El '{' de un método siempre llega justo después de ')'; los '{' de
-        // INICIO, INCLUYE y DONDE/ENCASO/SINO vienen tras otros símbolos, así que
-        // sus variables comparten el ámbito del método (visibles en SEND, etc.).
         boolean abreMetodo = "{".equals(terminal) && ")".equals(simboloPrevio());
 
         pila.push(terminal);
@@ -164,35 +185,31 @@ public class AnalizadorSintactico {
 
         if (semantica != null) {
             if ("{".equals(terminal)) {
-                if (abreMetodo) {
+                if (abreMetodo)
                     semantica.entrarAmbito();
-                }
                 bloquesConAmbito.push(abreMetodo);
             } else if ("}".equals(terminal)) {
                 boolean teniaAmbito = !bloquesConAmbito.isEmpty() && bloquesConAmbito.pop();
-                if (teniaAmbito) {
+                if (teniaAmbito)
                     semantica.salirAmbito();
-                }
             }
         }
 
-        if (consumirEntrada) {
+        if (consumirEntrada)
             pos++;
-        }
 
         return true;
     }
 
-    // Último símbolo de la gramática apilado (el tope de la pila es el estado).
     private String simboloPrevio() {
-        if (pila.size() < 2) {
+        if (pila.size() < 2)
             return "";
-        }
         return pila.get(pila.size() - 2);
     }
 
     public boolean analizar() {
         error = false;
+        pasos.clear();
 
         pos = 0;
         pila.clear();
@@ -208,36 +225,29 @@ public class AnalizadorSintactico {
 
         while (true) {
 
-            // Si una acción semántica ya reportó un error, detenemos: el código
-            // se rompió y lo que sigue suele ser ruido en cascada.
             if (gestor != null && gestor.hayErrores()) {
                 error = true;
                 break;
             }
 
-            Token tokenActual = (pos < tokens.size())
-                    ? tokens.get(pos)
-                    : tokenEOF;
-
+            Token tokenActual = (pos < tokens.size()) ? tokens.get(pos) : tokenEOF;
             String terminal = tokenATerminal(tokenActual);
 
-            String resultado = tablaTransiciones.getTransition(
-                    estado,
-                    terminal);
+            String resultado = tablaTransiciones.getTransition(estado, terminal);
 
             if (resultado == null || resultado.isEmpty()) {
 
-                // Fallback epsilon: si el estado tiene transición por ε, aplicarla
-                // sin consumir entrada ni tocar las pilas (el reduce ε -> [] opera sobre
-                // el estado anterior que ya está en pila, no sobre un ε empujado).
                 String epsilonAccion = tablaTransiciones.getTransition(estado, EPSILON);
                 if (epsilonAccion != null && !epsilonAccion.isEmpty()) {
                     epsilonAccion = epsilonAccion.toLowerCase();
                     if (epsilonAccion.matches("^d\\d+$")) {
+                        int numEstado = Integer.parseInt(epsilonAccion.substring(1));
+                        registrarPaso("D" + numEstado + " (ε)");
                         estado = normalizarEstado(epsilonAccion.substring(1));
                         continue;
                     } else if (epsilonAccion.matches("^r\\d+$")) {
                         int numeroEnTabla = Integer.parseInt(epsilonAccion.substring(1));
+                        registrarPaso("R" + numeroEnTabla + " (ε)");
                         if (!ejecutarReduccion(numeroEnTabla)) {
                             error = true;
                             break;
@@ -246,63 +256,56 @@ public class AnalizadorSintactico {
                     }
                 }
 
+                registrarPaso("ERROR");
                 error = true;
                 reportarTokenInesperado(tokenActual, terminal);
-
                 System.out.println("ERROR EN ESTADO: " + estado);
                 System.out.println("TOKEN ACTUAL: " + terminal);
-
-                // Detener en el primer error: no seguimos analizando porque el
-                // código ya se rompió y los demás errores serían en cascada.
                 break;
             }
 
             resultado = resultado.toLowerCase();
 
             if (resultado.matches("^d\\d+$")) {
+                int numEstado = Integer.parseInt(resultado.substring(1));
+                registrarPaso("D" + numEstado);
                 if (!ejecutarDesplazamiento(resultado, tokenActual, terminal, true)) {
                     error = true;
                     break;
                 }
 
             } else if (resultado.matches("^r\\d+$")) {
-
                 int numeroEnTabla = Integer.parseInt(resultado.substring(1));
-
+                registrarPaso("R" + numeroEnTabla);
                 if (!ejecutarReduccion(numeroEnTabla)) {
                     error = true;
                     break;
                 }
 
             } else if (resultado.equals("ok")) {
+                registrarPaso("OK (aceptar)");
                 break;
+
             } else {
+                registrarPaso("ERROR");
                 error = true;
                 break;
             }
         }
 
-        if (!error) {
-            if (!pilaSemantica.isEmpty()) {
-                resultadoFinal = pilaSemantica.peek().toString();
-            }
-
-        } else {
-            resultadoFinal = "Error";
-        }
-
+        resultadoFinal = error ? "Error" : (pilaSemantica.isEmpty() ? "" : pilaSemantica.peek().toString());
         return error;
     }
 
     private void reportarTokenInesperado(Token tokenActual, String terminal) {
-        if (gestor == null) return;
+        if (gestor == null)
+            return;
 
         List<String> esperados = tablaTransiciones.getTerminalesEsperados(estado);
         String esperadosStr = esperados.isEmpty() ? "" : String.join(", ", esperados);
 
         if ("$".equals(terminal)) {
-            gestor.reportar(CatalogoErrores.finInesperado(
-                    tokenActual.linea, tokenActual.columna));
+            gestor.reportar(CatalogoErrores.finInesperado(tokenActual.linea, tokenActual.columna));
         } else {
             gestor.reportar(CatalogoErrores.tokenInesperado(
                     tokenActual.valor, esperadosStr,
@@ -311,14 +314,10 @@ public class AnalizadorSintactico {
     }
 
     public String getpila() {
-
-        String aux = " ";
-
-        for (int i = 0; i < pila.size(); i++) {
-            aux = aux + pila.get(i);
-        }
-
-        return aux;
+        StringBuilder aux = new StringBuilder(" ");
+        for (String s : pila)
+            aux.append(s);
+        return aux.toString();
     }
 
     public String getpilaSemantica() {

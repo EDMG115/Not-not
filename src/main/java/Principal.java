@@ -18,7 +18,6 @@ public class Principal {
             Ventana vista = new Ventana();
             AnalizadorLexico modelo = new AnalizadorLexico();
             
-            // El controlador enlaza ambos
             Controlador controlador = new Controlador(vista, modelo);
         });
     }
