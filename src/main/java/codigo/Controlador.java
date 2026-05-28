@@ -163,7 +163,7 @@ public class Controlador {
                     SALUDO_();
                     PROCESAR_(_A, _B);
 
-                    _RESULTADO: _PROCESAR(5, 10);
+                    _RESULTADO: PROCESAR_(5, 10);
 
                     #- expresiones complejas -#
                     _FINAL: ((_A + _B) * (_C + 3)) / 2;
