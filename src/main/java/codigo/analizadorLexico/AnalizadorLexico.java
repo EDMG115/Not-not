@@ -2,11 +2,26 @@ package codigo.analizadorLexico;
 
 import java.util.ArrayList;
 
+import codigo.errores.CatalogoErrores;
+import codigo.errores.ErrorCompilacion;
+import codigo.errores.GestorErrores;
+
 public class AnalizadorLexico {
 
     private final ArrayList<Token> tokens = new ArrayList<>();
     private String cadena;
     private int pos;
+    private GestorErrores gestor;
+
+    public void setGestor(GestorErrores gestor) {
+        this.gestor = gestor;
+    }
+
+    private void reportar(ErrorCompilacion err) {
+        if (gestor != null) {
+            gestor.reportar(err);
+        }
+    }
 
     public ArrayList<Token> analizar(String entrada) {
         tokens.clear();
@@ -76,6 +91,7 @@ public class AnalizadorLexico {
 
                 default:
                     tokens.add(new Token("ERROR", s, inicio, 1, lineaInicio, columnaInicio));
+                    reportar(CatalogoErrores.caracterDesconocido(c, lineaInicio, columnaInicio));
                     pos++;
             }
         }
@@ -106,6 +122,7 @@ public class AnalizadorLexico {
             tokens.add(new Token("STRING", sb.toString(), inicio, pos - inicio, lineaInicio, columnaInicio));
         } else {
             tokens.add(new Token("ERROR", sb.toString(), inicio, pos - inicio, lineaInicio, columnaInicio));
+            reportar(CatalogoErrores.stringSinCerrar(sb.toString(), lineaInicio, columnaInicio));
         }
     }
 
@@ -157,6 +174,7 @@ public class AnalizadorLexico {
             tokens.add(new Token("METODO", lexema, inicio, lexema.length(), lineaInicio, columnaInicio));
         } else {
             tokens.add(new Token("ERROR", lexema, inicio, lexema.length(), lineaInicio, columnaInicio));
+            reportar(CatalogoErrores.identificadorInvalido(lexema, lineaInicio, columnaInicio));
         }
     }
 
@@ -165,6 +183,7 @@ public class AnalizadorLexico {
 
         if (!appendDigitos(sb)) {
             tokens.add(new Token("ERROR", "Numero mal formado", inicio, pos - inicio, lineaInicio, columnaInicio));
+            reportar(CatalogoErrores.numeroMalFormado(sb.toString(), lineaInicio, columnaInicio));
             return;
         }
 
@@ -174,6 +193,7 @@ public class AnalizadorLexico {
             pos++;
             if (!appendDigitos(sb)) {
                 tokens.add(new Token("ERROR", "Decimal invalido", inicio, pos - inicio, lineaInicio, columnaInicio));
+                reportar(CatalogoErrores.decimalInvalido(sb.toString(), lineaInicio, columnaInicio));
                 return;
             }
         }
@@ -190,6 +210,7 @@ public class AnalizadorLexico {
 
             if (!appendDigitos(sb)) {
                 tokens.add(new Token("ERROR", "Exponente inválido", inicio, pos - inicio, lineaInicio, columnaInicio));
+                reportar(CatalogoErrores.exponenteInvalido(sb.toString(), lineaInicio, columnaInicio));
                 return;
             }
         }
@@ -226,9 +247,11 @@ public class AnalizadorLexico {
                 pos++;
             }
             tokens.add(new Token("ERROR", "Comentario no cerrado", inicio, pos - inicio, lineaInicio, columnaInicio));
+            reportar(CatalogoErrores.comentarioSinCerrar(lineaInicio, columnaInicio));
 
         } else {
             tokens.add(new Token("ERROR", "Error de formato", inicio, 1, lineaInicio, columnaInicio));
+            reportar(CatalogoErrores.comentarioMalFormado(lineaInicio, columnaInicio));
             pos++;
         }
     }

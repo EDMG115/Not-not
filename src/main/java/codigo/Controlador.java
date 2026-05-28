@@ -13,6 +13,7 @@ import codigo.analizadorLexico.AnalizadorLexico;
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
 import codigo.analizadorSintactico.AnalizadorSintactico;
+import codigo.errores.GestorErrores;
 import vista.Ventana;
 
 public class Controlador {
@@ -203,25 +204,34 @@ public class Controlador {
 
         String texto = vista.getAreaEscritura().getText();
 
+        // Gestor único de errores para las tres fases
+        GestorErrores gestor = new GestorErrores();
+
         // 1. Léxico
+        analizador.setGestor(gestor);
         ArrayList<Token> tokens = analizador.analizar(texto);
 
         // 2. Semántico
         AnalizadorSemantico semantico = new AnalizadorSemantico();
+        semantico.setGestor(gestor);
 
         // 3. Sintáctico
         AnalizadorSintactico sintactico = new AnalizadorSintactico(tokens, semantico);
+        sintactico.setGestor(gestor);
 
-        boolean hayError = sintactico.analizar();
+        sintactico.analizar();
 
-        // Imprimir todos los mensajes semánticos
+        // Mensajes informativos del semántico (no errores)
         for (String msg : sintactico.getMensajes()) {
             vista.printConsola(msg);
         }
 
-        // Mensaje final
-        if (hayError) {
-            vista.printConsola(sintactico.getpilaSemantica()); // el error sintáctico
+        // Volcar errores formateados en la consola
+        if (gestor.hayErrores()) {
+            for (String linea : gestor.formatear()) {
+                vista.printConsola(linea);
+            }
+            vista.printConsola(gestor.resumen());
         } else {
             vista.printConsola("Compilación exitosa :)");
         }

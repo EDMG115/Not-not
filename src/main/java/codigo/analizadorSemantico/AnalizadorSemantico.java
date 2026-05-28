@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import codigo.TablaSimbolos;
+import codigo.errores.GestorErrores;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -17,6 +18,10 @@ public class AnalizadorSemantico {
 
     public TablaSimbolos tablaGlobal = new TablaSimbolos();
     public AccionesSemanticas acciones = new AccionesSemanticas(tablaGlobal);
+
+    public void setGestor(GestorErrores gestor) {
+        acciones.setGestor(gestor);
+    }
 
 
     public AnalizadorSemantico() {

@@ -1,6 +1,8 @@
 package codigo.analizadorSemantico;
 
 import codigo.TablaSimbolos;
+import codigo.errores.CatalogoErrores;
+import codigo.errores.GestorErrores;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,10 +11,21 @@ public class AccionesSemanticas {
     private final TablaSimbolos tablaGlobal;
     //nota 25-05-26 de Lman: utilizar el metodo reportar para cualquier error
     //o exito
-    private List<String> mensajes= new ArrayList<>(); 
-    
+    private List<String> mensajes= new ArrayList<>();
+    private GestorErrores gestor;
+
     public AccionesSemanticas(TablaSimbolos tablaGlobal) {
         this.tablaGlobal = tablaGlobal;
+    }
+
+    public void setGestor(GestorErrores gestor) {
+        this.gestor = gestor;
+    }
+
+    private void reportarSem(codigo.errores.ErrorCompilacion err) {
+        if (gestor != null) {
+            gestor.reportar(err);
+        }
     }
 
     // S -> INICIO { A } FIN 
@@ -99,14 +112,14 @@ public class AccionesSemanticas {
         TablaSimbolos.Simbolo existente = ts.buscarEnAmbitoActual(id);
 
         if (existente != null) {
-            // ERROR
+            reportarSem(CatalogoErrores.variableRedeclarada(id, nodoK.linea, nodoK.columna));
             padre.tipo = "error";
             return padre;
         }
 
         boolean insertado = ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
         if (!insertado) {
-            // ERROR
+            reportarSem(CatalogoErrores.variableRedeclarada(id, nodoK.linea, nodoK.columna));
             padre.tipo = "error";
             return padre;
         }
@@ -131,14 +144,16 @@ public class AccionesSemanticas {
         if ("bool".equals(nodoP1.tipo) && "bool".equals(nodoQ.tipo)) {
             padre.tipo = "bool";
         } else {
-            // ERROR
+            String malo = !"bool".equals(nodoP1.tipo) ? nodoP1.tipo : nodoQ.tipo;
+            reportarSem(CatalogoErrores.operandoNoBooleano("OR", String.valueOf(malo),
+                    nodoQ.linea, nodoQ.columna));
             padre.tipo = "error";
         }
         padre.TS = ts;
         return padre;
     }
 
-    // P -> Q 
+    // P -> Q
     public Atributos evaluarP_Q(Atributos nodoQ) {
         Atributos padre = new Atributos();
         padre.TS = nodoQ.TS;
@@ -154,14 +169,16 @@ public class AccionesSemanticas {
         if ("bool".equals(nodoQ1.tipo) && "bool".equals(nodoB.tipo)) {
             padre.tipo = "bool";
         } else {
-            // ERROR
+            String malo = !"bool".equals(nodoQ1.tipo) ? nodoQ1.tipo : nodoB.tipo;
+            reportarSem(CatalogoErrores.operandoNoBooleano("AND", String.valueOf(malo),
+                    nodoB.linea, nodoB.columna));
             padre.tipo = "error";
         }
         padre.TS = ts;
         return padre;
     }
 
-    // Q -> B 
+    // Q -> B
     public Atributos evaluarQ_B(Atributos nodoB) {
         Atributos padre = new Atributos();
         padre.TS = nodoB.TS;
@@ -177,14 +194,15 @@ public class AccionesSemanticas {
         if ("bool".equals(nodoB1.tipo)) {
             padre.tipo = "bool";
         } else {
-            // ERROR
+            reportarSem(CatalogoErrores.operandoNoBooleano("NOT", String.valueOf(nodoB1.tipo),
+                    nodoB1.linea, nodoB1.columna));
             padre.tipo = "error";
         }
         padre.TS = ts;
         return padre;
     }
 
-    // B -> R H 
+    // B -> R H
     public Atributos evaluarB_RH(Atributos nodoR, Atributos nodoH) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoR.TS != null) ? nodoR.TS : tablaGlobal;
@@ -241,7 +259,9 @@ public class AccionesSemanticas {
         } else if ("cad".equals(tipoIzq) && "cad".equals(tipoDer) && "=".equals(op)) {
             nodoH.tipo = "bool";
         } else {
-            // ERROR
+            reportarSem(CatalogoErrores.comparacionInvalida(
+                    op, String.valueOf(tipoIzq), String.valueOf(tipoDer),
+                    nodoH.linea, nodoH.columna));
             nodoH.tipo = "error";
         }
         return nodoH;
@@ -264,14 +284,16 @@ public class AccionesSemanticas {
         } else if ("cad".equals(nodoR1.tipo) && "cad".equals(nodoT.tipo)) {
             padre.tipo = "cad";
         } else {
-            // ERROR
+            reportarSem(CatalogoErrores.tiposIncompatibles("+",
+                    String.valueOf(nodoR1.tipo), String.valueOf(nodoT.tipo),
+                    nodoT.linea, nodoT.columna));
             padre.tipo = "error";
         }
         padre.TS = ts;
         return padre;
     }
 
-    // R -> R - T 
+    // R -> R - T
     public Atributos evaluarR_Resta(Atributos nodoR1, Atributos nodoT) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoR1.TS != null) ? nodoR1.TS : tablaGlobal;
@@ -279,14 +301,16 @@ public class AccionesSemanticas {
         if ("num".equals(nodoR1.tipo) && "num".equals(nodoT.tipo)) {
             padre.tipo = "num";
         } else {
-            // ERROR
+            reportarSem(CatalogoErrores.tiposIncompatibles("-",
+                    String.valueOf(nodoR1.tipo), String.valueOf(nodoT.tipo),
+                    nodoT.linea, nodoT.columna));
             padre.tipo = "error";
         }
         padre.TS = ts;
         return padre;
     }
 
-    // R -> T 
+    // R -> T
     public Atributos evaluarR_T(Atributos nodoT) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoT.TS != null) ? nodoT.TS : tablaGlobal;
@@ -303,14 +327,16 @@ public class AccionesSemanticas {
         if ("num".equals(nodoT1.tipo) && "num".equals(nodoF.tipo)) {
             padre.tipo = "num";
         } else {
-            // ERROR
+            reportarSem(CatalogoErrores.tiposIncompatibles("*",
+                    String.valueOf(nodoT1.tipo), String.valueOf(nodoF.tipo),
+                    nodoF.linea, nodoF.columna));
             padre.tipo = "error";
         }
         padre.TS = ts;
         return padre;
     }
 
-    // T -> T / F 
+    // T -> T / F
     public Atributos evaluarT_Div(Atributos nodoT1, Atributos nodoF) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoT1.TS != null) ? nodoT1.TS : tablaGlobal;
@@ -318,14 +344,16 @@ public class AccionesSemanticas {
         if ("num".equals(nodoT1.tipo) && "num".equals(nodoF.tipo)) {
             padre.tipo = "num";
         } else {
-            // ERROR
+            reportarSem(CatalogoErrores.tiposIncompatibles("/",
+                    String.valueOf(nodoT1.tipo), String.valueOf(nodoF.tipo),
+                    nodoF.linea, nodoF.columna));
             padre.tipo = "error";
         }
         padre.TS = ts;
         return padre;
     }
 
-    // T -> F 
+    // T -> F
     public Atributos evaluarT_F(Atributos nodoF) {
         Atributos padre = new Atributos();
         TablaSimbolos ts = (nodoF.TS != null) ? nodoF.TS : tablaGlobal;
@@ -347,7 +375,7 @@ public class AccionesSemanticas {
             if (entry != null) {
                 padre.tipo = entry.tipo;
             } else {
-                // ERROR
+                reportarSem(CatalogoErrores.identificadorNoDeclarado(id, nodoK.linea, nodoK.columna));
                 padre.tipo = "error";
             }
         } else {
@@ -356,11 +384,14 @@ public class AccionesSemanticas {
                 if (compatibles(entry.params, nodoO.lista)) {
                     padre.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
                 } else {
-                    // ERROR
+                    reportarSem(CatalogoErrores.parametrosIncompatibles(id,
+                            entry.params == null ? "" : String.join(",", entry.params),
+                            nodoO.lista == null ? "" : String.join(",", nodoO.lista),
+                            nodoK.linea, nodoK.columna));
                     padre.tipo = "error";
                 }
             } else {
-                // ERROR
+                reportarSem(CatalogoErrores.identificadorNoDeclarado(id, nodoK.linea, nodoK.columna));
                 padre.tipo = "error";
             }
         }
@@ -475,11 +506,14 @@ public class AccionesSemanticas {
             if (compatibles(entry.params, nodoZ.lista)) {
                 nodoY.tipo = "ok";
             } else {
-                // ERROR
+                reportarSem(CatalogoErrores.parametrosIncompatibles(nodoK.valor,
+                        entry.params == null ? "" : String.join(",", entry.params),
+                        nodoZ.lista == null ? "" : String.join(",", nodoZ.lista),
+                        nodoK.linea, nodoK.columna));
                 nodoY.tipo = "error";
             }
         } else {
-            // ERROR
+            reportarSem(CatalogoErrores.identificadorNoDeclarado(nodoK.valor, nodoK.linea, nodoK.columna));
             nodoY.tipo = "error";
         }
         return nodoY;
@@ -492,10 +526,10 @@ public class AccionesSemanticas {
         TablaSimbolos TS_Padre = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
 
         // Para recursivo
-        boolean insertado = TS_Padre.insertarMetodo(nodoK.valor, nodoZ.lista, nodoX.tipo, 0, 0);
+        boolean insertado = TS_Padre.insertarMetodo(nodoK.valor, nodoZ.lista, nodoX.tipo, nodoK.linea, nodoK.columna);
 
         if (!insertado) {
-            // ERROR
+            reportarSem(CatalogoErrores.metodoRedefinido(nodoK.valor, nodoK.linea, nodoK.columna));
             nodoM.tipo = "error";
             return nodoM;
         }
@@ -544,7 +578,8 @@ public class AccionesSemanticas {
     public Atributos evaluarD_Condicional(Atributos nodoP, Atributos nodoJ1, Atributos nodoU, Atributos nodoJ2) {
         Atributos nodoD = new Atributos();
         if (!"bool".equals(nodoP.tipo)) {
-            // ERROR
+            reportarSem(CatalogoErrores.condicionNoBooleana("DONDE",
+                    String.valueOf(nodoP.tipo), nodoP.linea, nodoP.columna));
             nodoD.tipo = "error";
             return nodoD;
         }
@@ -552,7 +587,6 @@ public class AccionesSemanticas {
         if ("ok".equals(nodoJ1.tipo) || "ok".equals(nodoU.tipo) || "ok".equals(nodoJ2.tipo)) {
             nodoD.tipo = "ok";
         } else {
-            // ERROR
             nodoD.tipo = "error";
         }
         return nodoD;
@@ -562,7 +596,8 @@ public class AccionesSemanticas {
     public Atributos evaluarU_Encaso(Atributos nodoP, Atributos nodoJ, Atributos nodoU1) {
         Atributos nodoU = new Atributos();
         if (!"bool".equals(nodoP.tipo)) {
-            // ERROR
+            reportarSem(CatalogoErrores.condicionNoBooleana("ENCASO",
+                    String.valueOf(nodoP.tipo), nodoP.linea, nodoP.columna));
             nodoU.tipo = "error";
             return nodoU;
         }
@@ -591,11 +626,13 @@ public class AccionesSemanticas {
         return nodoX;
     }
 
-    // K -> id 
+    // K -> id
     public Atributos evaluarK(Atributos nodoId) {
         Atributos nodoK = new Atributos();
         nodoK.tipo  = nodoId.valor;
         nodoK.valor = nodoId.valor;
+        nodoK.linea = nodoId.linea;
+        nodoK.columna = nodoId.columna;
         return nodoK;
     }
 

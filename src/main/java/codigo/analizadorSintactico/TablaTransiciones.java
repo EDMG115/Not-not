@@ -76,6 +76,21 @@ class TablaTransiciones {
         return data.getOrDefault(estado, Collections.emptyMap());
     }
 
+    public java.util.List<String> getTerminalesEsperados(String estado) {
+        Map<String, String> fila = data.get(estado);
+        if (fila == null) return Collections.emptyList();
+        java.util.List<String> resultado = new java.util.ArrayList<>();
+        for (Map.Entry<String, String> entry : fila.entrySet()) {
+            String accion = entry.getValue().trim().toLowerCase();
+            // Terminales: acciones que son shifts (dN) o aceptación (ok)
+            if (accion.matches("^d\\d+$") || accion.equals("ok")) {
+                resultado.add(entry.getKey());
+            }
+        }
+        Collections.sort(resultado);
+        return resultado;
+    }
+
     public void imprimirTabla() {
         for (Map.Entry<String, Map<String, String>> estadoEntry : data.entrySet()) {
             System.out.println("Estado: " + estadoEntry.getKey());

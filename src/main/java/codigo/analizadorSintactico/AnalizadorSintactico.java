@@ -7,6 +7,8 @@ import java.util.Stack;
 import codigo.analizadorLexico.AnalizadorLexico.Token;
 import codigo.analizadorSemantico.AnalizadorSemantico;
 import codigo.analizadorSemantico.Atributos;
+import codigo.errores.CatalogoErrores;
+import codigo.errores.GestorErrores;
 
 public class AnalizadorSintactico {
 
@@ -23,6 +25,7 @@ public class AnalizadorSintactico {
 
     private String resultadoFinal = "";
     private boolean error;
+    private GestorErrores gestor;
 
     public AnalizadorSintactico(
             ArrayList<Token> tokens,
@@ -30,6 +33,13 @@ public class AnalizadorSintactico {
 
         this.tokens = tokens;
         this.semantica = semantica;
+    }
+
+    public void setGestor(GestorErrores gestor) {
+        this.gestor = gestor;
+        if (semantica != null) {
+            semantica.setGestor(gestor);
+        }
     }
 
     private String tokenATerminal(Token t) {
@@ -197,11 +207,17 @@ public class AnalizadorSintactico {
                 }
 
                 error = true;
+                reportarTokenInesperado(tokenActual, terminal);
 
                 System.out.println("ERROR EN ESTADO: " + estado);
                 System.out.println("TOKEN ACTUAL: " + terminal);
 
-                break;
+                // Panic-mode: descartar tokens hasta encontrar un sincronizador
+                // (';' o '}') y reanudar; si no hay, abortar.
+                if (!recuperarPanicMode()) {
+                    break;
+                }
+                continue;
             }
 
             resultado = resultado.toLowerCase();
@@ -239,6 +255,42 @@ public class AnalizadorSintactico {
         }
 
         return error;
+    }
+
+    private void reportarTokenInesperado(Token tokenActual, String terminal) {
+        if (gestor == null) return;
+
+        List<String> esperados = tablaTransiciones.getTerminalesEsperados(estado);
+        String esperadosStr = esperados.isEmpty() ? "" : String.join(", ", esperados);
+
+        if ("$".equals(terminal)) {
+            gestor.reportar(CatalogoErrores.finInesperado(
+                    tokenActual.linea, tokenActual.columna));
+        } else {
+            gestor.reportar(CatalogoErrores.tokenInesperado(
+                    tokenActual.valor, esperadosStr,
+                    tokenActual.linea, tokenActual.columna));
+        }
+    }
+
+    private boolean recuperarPanicMode() {
+        // Avanzar hasta encontrar un sincronizador
+        while (pos < tokens.size()) {
+            Token t = tokens.get(pos);
+            if (";".equals(t.valor) || "}".equals(t.valor)) {
+                // Consumir el sincronizador y reiniciar al estado inicial
+                pos++;
+                pila.clear();
+                pilaSemantica.clear();
+                pila.push("$");
+                pila.push("q0");
+                pilaSemantica.push(new Atributos());
+                estado = "q0";
+                return true;
+            }
+            pos++;
+        }
+        return false;
     }
 
     public String getpila() {
