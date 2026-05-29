@@ -26,14 +26,19 @@ public class AnalizadorSemantico {
     }
 
     // ── Ámbitos de métodos ────────────────────────────────────────────────────
-    public void entrarAmbito() { tablaGlobal.entrarBloque(); }
-    public void salirAmbito()  { tablaGlobal.salirBloque();  }
+    public void entrarAmbito() {
+        tablaGlobal.entrarBloque();
+    }
+
+    public void salirAmbito() {
+        tablaGlobal.salirBloque();
+    }
 
     // ── Ámbitos de ramas condicionales ───────────────────────────────────────
     // Cada D (DONDE … SINO) tiene su propia entrada en la pila para saber si
     // alguna rama ya fue tomada (evita que ENCASO/SINO ejecuten cuando no tocan).
     private final Deque<Boolean> pilaAlgunaRamaActiva = new ArrayDeque<>();
-    private final Deque<Boolean> pilaCondicionRama    = new ArrayDeque<>();
+    private final Deque<Boolean> pilaCondicionRama = new ArrayDeque<>();
 
     /** Llamado cuando el parser desplaza el token DONDE: inicia un nuevo D. */
     public void iniciarCondicional() {
@@ -43,7 +48,7 @@ public class AnalizadorSemantico {
     /** Llamado cuando { abre una rama DONDE/ENCASO con condición `cond`. */
     public void iniciarRamificacion(boolean cond) {
         boolean yaActiva = !pilaAlgunaRamaActiva.isEmpty() && pilaAlgunaRamaActiva.peek();
-        boolean activa   = !yaActiva && cond;
+        boolean activa = !yaActiva && cond;
         pilaCondicionRama.push(activa);
         if (activa && !pilaAlgunaRamaActiva.isEmpty()) {
             pilaAlgunaRamaActiva.pop();
@@ -55,7 +60,7 @@ public class AnalizadorSemantico {
     /** Llamado cuando { abre la rama SINO. */
     public void iniciarRamificacionSino() {
         boolean yaActiva = !pilaAlgunaRamaActiva.isEmpty() && pilaAlgunaRamaActiva.peek();
-        boolean activa   = !yaActiva;
+        boolean activa = !yaActiva;
         pilaCondicionRama.push(activa);
         if (activa && !pilaAlgunaRamaActiva.isEmpty()) {
             pilaAlgunaRamaActiva.pop();
@@ -68,17 +73,17 @@ public class AnalizadorSemantico {
     public void cerrarRamificacion() {
         boolean activa = !pilaCondicionRama.isEmpty() && pilaCondicionRama.pop();
         if (activa) {
-            tablaGlobal.fusionarEnPadre();   // variables de la rama → scope padre
+            tablaGlobal.fusionarEnPadre(); // variables de la rama → scope padre
         } else {
-            tablaGlobal.salirBloque();        // rama descartada
+            tablaGlobal.salirBloque(); // rama descartada
         }
     }
 
     /** Llamado cuando D queda completamente reducido. */
     public void finalizarCondicional() {
-        if (!pilaAlgunaRamaActiva.isEmpty()) pilaAlgunaRamaActiva.pop();
+        if (!pilaAlgunaRamaActiva.isEmpty())
+            pilaAlgunaRamaActiva.pop();
     }
-
 
     public AnalizadorSemantico() {
         try {
@@ -86,7 +91,7 @@ public class AnalizadorSemantico {
             Map<String, List<List<String>>> gramatica = mapper.readValue(
                     abrirGramatica(),
                     new TypeReference<LinkedHashMap<String, List<List<String>>>>() {
-            });
+                    });
 
             int contadorAccion = 0;
             for (Map.Entry<String, List<List<String>>> entry : gramatica.entrySet()) {
@@ -107,10 +112,12 @@ public class AnalizadorSemantico {
             e.printStackTrace();
         }
         for (int i = 0; i < producciones.size(); i++) {
-            System.out.println(i + ": " + producciones.get(i).getIzquierda() + " → " + producciones.get(i).getDerecha());
+            System.out
+                    .println(i + ": " + producciones.get(i).getIzquierda() + " → " + producciones.get(i).getDerecha());
         }
 
     }
+
     private InputStream abrirGramatica() throws IOException {
         InputStream enClasspath = AnalizadorSemantico.class.getResourceAsStream("Gramatica.json");
         if (enClasspath != null) {
@@ -266,7 +273,7 @@ public class AnalizadorSemantico {
             case 44: // Y -> K ( Z ) ;
                 return acciones.evaluarY_Llamada(hijos[0], hijos[2]);
 
-            case 45: // M -> K ( Z ) { J SEND X } 
+            case 45: // M -> K ( Z ) { J SEND X }
                 // hijos[0]=K hijos[2]=Z hijos[5]=J hijos[7]=X
                 return acciones.evaluarM_Metodo(hijos[0], hijos[2], hijos[5], hijos[7]);
 
@@ -281,7 +288,7 @@ public class AnalizadorSemantico {
 
             case 49: { // D -> DONDE [ P ] { J } U SINO { J }
                 // hijos[2]=P hijos[5]=J1 hijos[7]=U hijos[10]=J2
-                finalizarCondicional(); // limpia el flag para el siguiente D
+                finalizarCondicional(); 
                 return acciones.evaluarD_Condicional(hijos[2], hijos[5], hijos[7], hijos[10]);
             }
 

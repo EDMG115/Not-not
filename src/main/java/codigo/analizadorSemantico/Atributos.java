@@ -13,6 +13,7 @@ public class Atributos {
     public TablaSimbolos TS;
     public List<String> lista;
     public List<Object> listaValores;
+    public List<String> listaNombres; // nombres de los parámetros formales del método
 
     public String tipo_izq;
     public Object valorIzq;

@@ -28,12 +28,6 @@ public class AccionesSemanticas {
         }
     }
 
-    /**
-     * Propaga la posición (línea/columna) hacia el nodo padre tomando la primera
-     * fuente que tenga una posición válida (línea > 0). Así un error que se
-     * detecta en un nodo sintetizado (ej. una suma) conserva la línea del token
-     * original en lugar de quedar en 0,0.
-     */
     private Atributos heredarPos(Atributos destino, Atributos... fuentes) {
         for (Atributos f : fuentes) {
             if (f != null && f.linea > 0) {
@@ -45,11 +39,6 @@ public class AccionesSemanticas {
         return destino;
     }
 
-    /**
-     * Indica si alguno de los tipos ya es "error". Sirve para suprimir errores
-     * en cascada: si un operando ya falló, no volvemos a reportar la operación
-     * que lo usa (el error raíz ya se mostró).
-     */
     private boolean yaEsError(String... tipos) {
         for (String t : tipos) {
             if ("error".equals(t)) {
@@ -150,7 +139,7 @@ public class AccionesSemanticas {
         return padre;
     }
 
-    // V -> K : E ; (declarar-o-reasignar)
+    // V -> K : E ; 
     public Atributos evaluarV_Declaracion(Atributos nodoK, Atributos nodoE) {
         System.out.println(
                 "[DEBUG] evaluarV_Declaracion → " + nodoK.valor + " : (" + nodoE.valor + ") tipo=" + nodoE.tipo);
@@ -161,8 +150,6 @@ public class AccionesSemanticas {
 
         String id = nodoK.valor;
 
-        // Buscar SOLO en el ámbito actual para detectar redeclaración en el mismo bloque.
-        // Si existe en un ámbito exterior, es una nueva variable local (shadowing).
         TablaSimbolos.Simbolo enActual = ts.buscarEnAmbitoActual(id);
 
         if (enActual != null) {
@@ -179,11 +166,12 @@ public class AccionesSemanticas {
             padre.tipo = enActual.tipo;
             padre.valor = String.valueOf(nodoE.valorEvaluado);
             padre.valorEvaluado = nodoE.valorEvaluado;
-            System.out.println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' reasignada con tipo=" + padre.tipo);
+            System.out
+                    .println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' reasignada con tipo=" + padre.tipo);
             return padre;
         }
 
-        // No existe en el ámbito actual: nueva declaración (puede ser shadowing de outer scope)
+        // No existe en el ámbito actual: nueva declaración 
         boolean insertado = ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
         ts.actualizarValor(id, nodoE.valorEvaluado);
         if (!insertado) {
@@ -196,13 +184,12 @@ public class AccionesSemanticas {
         padre.tipo = nodoE.tipo;
         padre.valor = String.valueOf(nodoE.valorEvaluado);
         padre.valorEvaluado = nodoE.valorEvaluado;
-        System.out.println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' declarada = (" + padre.valorEvaluado + ") : "
-                + padre.tipo);
+        System.out.println(
+                "[DEBUG] evaluarV_Declaracion resultado → '" + id + "' declarada = (" + padre.valorEvaluado + ") : "
+                        + padre.tipo);
         return padre;
     }
 
-    // Tipos compatibles para reasignar. 'error' evita errores en cascada y
-    // 'null' se puede asignar a cualquier variable.
     private boolean compatibleAsignacion(String tipoVar, String tipoNuevo) {
         if (tipoVar == null || tipoNuevo == null)
             return true;
@@ -326,73 +313,64 @@ public class AccionesSemanticas {
     }
 
     // B -> R H
-   public Atributos evaluarB_RH(Atributos nodoR, Atributos nodoH) {
+    public Atributos evaluarB_RH(Atributos nodoR, Atributos nodoH) {
 
-    System.out.println(
-        "[DEBUG] evaluarB_RH → (" +
-        nodoR.valor +
-        ") op=(" +
-        nodoH.op +
-        ") tipoDer=" +
-        nodoH.tipoDer +
-        " | nodoR.tipo=" +
-        nodoR.tipo
-    );
+        System.out.println(
+                "[DEBUG] evaluarB_RH → (" +
+                        nodoR.valor +
+                        ") op=(" +
+                        nodoH.op +
+                        ") tipoDer=" +
+                        nodoH.tipoDer +
+                        " | nodoR.tipo=" +
+                        nodoR.tipo);
 
-    Atributos padre = new Atributos();
+        Atributos padre = new Atributos();
 
-    TablaSimbolos ts =
-        (nodoR.TS != null)
-            ? nodoR.TS
-            : tablaGlobal;
+        TablaSimbolos ts = (nodoR.TS != null)
+                ? nodoR.TS
+                : tablaGlobal;
 
-    nodoH.tipo_izq = nodoR.tipo;
-    nodoH.valorIzq = nodoR.valorEvaluado;
+        nodoH.tipo_izq = nodoR.tipo;
+        nodoH.valorIzq = nodoR.valorEvaluado;
 
-    heredarPos(nodoH, nodoR);
+        heredarPos(nodoH, nodoR);
 
-    nodoH = reevaluarH(nodoH);
+        nodoH = reevaluarH(nodoH);
 
-    if (nodoH.tipo == null || nodoH.tipo.equals("ε")) {
+        if (nodoH.tipo == null || nodoH.tipo.equals("ε")) {
 
-        padre.tipo = nodoR.tipo;
+            padre.tipo = nodoR.tipo;
 
-        // Texto
-        padre.valor = nodoR.valor;
+            // Texto
+            padre.valor = nodoR.valor;
 
-        // VALOR REAL
-        padre.valorEvaluado = nodoR.valorEvaluado;
+            // VALOR REAL
+            padre.valorEvaluado = nodoR.valorEvaluado;
 
-    } else {
+        } else {
 
-        padre.tipo = nodoH.tipo;
+            padre.tipo = nodoH.tipo;
 
-        padre.valor =
-            "(" +
-            nodoR.valor +
-            " " +
-            nodoH.op +
-            " " +
-            nodoH.valor +
-            ")";
+            padre.valor = "(" + nodoR.valor + " " + nodoH.op + " " +  nodoH.valor + ")";
 
-        // Resultado lógico real
-        padre.valorEvaluado = nodoH.valorEvaluado;
+            // Resultado lógico real
+            padre.valorEvaluado = nodoH.valorEvaluado;
+        }
+
+        padre.TS = ts;
+
+        System.out.println(
+                "[DEBUG] evaluarB_RH resultado → (" +
+                        padre.valor +
+                        ") : " +
+                        padre.tipo +
+                        " | valorReal=" +
+                        padre.valorEvaluado);
+
+        return heredarPos(padre, nodoR, nodoH);
     }
 
-    padre.TS = ts;
-
-    System.out.println(
-        "[DEBUG] evaluarB_RH resultado → (" +
-        padre.valor +
-        ") : " +
-        padre.tipo +
-        " | valorReal=" +
-        padre.valorEvaluado
-    );
-
-    return heredarPos(padre, nodoR, nodoH);
-}
     // B -> [ P ]
     public Atributos evaluarB_Parentesis(Atributos nodoP) {
         System.out.println("[DEBUG] evaluarB_Parentesis → [" + nodoP.valor + "] : " + nodoP.tipo);
@@ -448,12 +426,23 @@ public class AccionesSemanticas {
                 double left = toDouble(nodoH.valorIzq);
                 double right = toDouble(nodoH.valorDer);
                 switch (op) {
-                    case "<":  nodoH.valorEvaluado = left < right;  break;
-                    case ">":  nodoH.valorEvaluado = left > right;  break;
-                    case "<=": nodoH.valorEvaluado = left <= right; break;
-                    case ">=": nodoH.valorEvaluado = left >= right; break;
-                    case "=":  nodoH.valorEvaluado = left == right; break;
-                    default:   nodoH.valorEvaluado = false;
+                    case "<":
+                        nodoH.valorEvaluado = left < right;
+                        break;
+                    case ">":
+                        nodoH.valorEvaluado = left > right;
+                        break;
+                    case "<=":
+                        nodoH.valorEvaluado = left <= right;
+                        break;
+                    case ">=":
+                        nodoH.valorEvaluado = left >= right;
+                        break;
+                    case "=":
+                        nodoH.valorEvaluado = left == right;
+                        break;
+                    default:
+                        nodoH.valorEvaluado = false;
                 }
             }
         } else if ("cad".equals(tipoIzq) && "cad".equals(tipoDer) && "=".equals(op)) {
@@ -469,7 +458,8 @@ public class AccionesSemanticas {
             }
             nodoH.tipo = "error";
         }
-        System.out.println("[DEBUG] reevaluarH resultado → tipo=" + nodoH.tipo + " valorEvaluado=" + nodoH.valorEvaluado);
+        System.out
+                .println("[DEBUG] reevaluarH resultado → tipo=" + nodoH.tipo + " valorEvaluado=" + nodoH.valorEvaluado);
         return nodoH;
     }
 
@@ -506,18 +496,16 @@ public class AccionesSemanticas {
             padre.tipo = "num";
 
             // TEXTO
-            padre.valor =
-                    nodoR1.valor +
+            padre.valor = nodoR1.valor +
                     " + " +
                     nodoT.valor;
 
             // VALORES REALES
             int v1 = Integer.parseInt(
-            nodoR1.valorEvaluado.toString()
-        );
+                    nodoR1.valorEvaluado.toString());
 
-        int v2 = Integer.parseInt(
-            nodoT.valorEvaluado.toString());
+            int v2 = Integer.parseInt(
+                    nodoT.valorEvaluado.toString());
 
             int resultado = v1 + v2;
 
@@ -536,8 +524,7 @@ public class AccionesSemanticas {
 
             padre.tipo = "cad";
 
-            padre.valor =
-                    nodoR1.valor +
+            padre.valor = nodoR1.valor +
                     " + " +
                     nodoT.valor;
 
@@ -580,108 +567,99 @@ public class AccionesSemanticas {
     // R -> R - T
     public Atributos evaluarR_Resta(Atributos nodoR1, Atributos nodoT) {
 
-    System.out.println(
-        "[DEBUG] evaluarR_Resta → " +
-        nodoR1.valor +
-        " - " +
-        nodoT.valor +
-        "  tipos: " +
-        nodoR1.tipo +
-        " - " +
-        nodoT.tipo
-    );
-
-    Atributos padre = new Atributos();
-
-    TablaSimbolos ts =
-        (nodoR1.TS != null)
-        ? nodoR1.TS
-        : tablaGlobal;
-
-    if ("num".equals(nodoR1.tipo)
-            && "num".equals(nodoT.tipo)) {
-
-        int v1 = Integer.parseInt(
-            nodoR1.valorEvaluado.toString()
-        );
-
-        int v2 = Integer.parseInt(
-            nodoT.valorEvaluado.toString());
-
-        int resultado = v1 - v2;
-
-        padre.tipo = "num";
-
-        // Expresión
-        padre.valor =
-            nodoR1.valor +
-            " - " +
-            nodoT.valor;
-
-        // Valor real
-        padre.valorEvaluado = resultado;
-
         System.out.println(
-            "[DEBUG] RESTA REAL → " +
-            v1 +
-            " - " +
-            v2 +
-            " = " +
-            resultado
-        );
+                "[DEBUG] evaluarR_Resta → " +
+                        nodoR1.valor +
+                        " - " +
+                        nodoT.valor +
+                        "  tipos: " +
+                        nodoR1.tipo +
+                        " - " +
+                        nodoT.tipo);
 
-    } else {
+        Atributos padre = new Atributos();
 
-        heredarPos(padre, nodoR1, nodoT);
+        TablaSimbolos ts = (nodoR1.TS != null)
+                ? nodoR1.TS
+                : tablaGlobal;
 
-        if (!yaEsError(nodoR1.tipo, nodoT.tipo)) {
+        if ("num".equals(nodoR1.tipo)
+                && "num".equals(nodoT.tipo)) {
 
-            reportarSem(
-                CatalogoErrores.tiposIncompatibles(
-                    "-",
-                    String.valueOf(nodoR1.tipo),
-                    String.valueOf(nodoT.tipo),
-                    padre.linea,
-                    padre.columna
-                )
-            );
+            int v1 = Integer.parseInt(
+                    nodoR1.valorEvaluado.toString());
+
+            int v2 = Integer.parseInt(
+                    nodoT.valorEvaluado.toString());
+
+            int resultado = v1 - v2;
+
+            padre.tipo = "num";
+
+            // Expresión
+            padre.valor = nodoR1.valor +
+                    " - " +
+                    nodoT.valor;
+
+            // Valor real
+            padre.valorEvaluado = resultado;
+
+            System.out.println(
+                    "[DEBUG] RESTA REAL → " +
+                            v1 +
+                            " - " +
+                            v2 +
+                            " = " +
+                            resultado);
+
+        } else {
+
+            heredarPos(padre, nodoR1, nodoT);
+
+            if (!yaEsError(nodoR1.tipo, nodoT.tipo)) {
+
+                reportarSem(
+                        CatalogoErrores.tiposIncompatibles(
+                                "-",
+                                String.valueOf(nodoR1.tipo),
+                                String.valueOf(nodoT.tipo),
+                                padre.linea,
+                                padre.columna));
+            }
+
+            padre.tipo = "error";
+            padre.valor = "error";
         }
 
-        padre.tipo = "error";
-        padre.valor = "error";
+        padre.TS = ts;
+
+        System.out.println(
+                "[DEBUG] evaluarR_Resta resultado → " +
+                        padre.valor +
+                        " : " +
+                        padre.tipo +
+                        " = " +
+                        padre.valorEvaluado);
+
+        return heredarPos(padre, nodoR1, nodoT);
     }
-
-    padre.TS = ts;
-
-    System.out.println(
-        "[DEBUG] evaluarR_Resta resultado → " +
-        padre.valor +
-        " : " +
-        padre.tipo +
-        " = " +
-        padre.valorEvaluado
-    );
-
-    return heredarPos(padre, nodoR1, nodoT);
-}
 
     // R -> T
     public Atributos evaluarR_T(Atributos nodoT) {
-    Atributos padre = new Atributos();
+        Atributos padre = new Atributos();
 
-    padre.tipo = nodoT.tipo;
-    padre.valor = nodoT.valor;
+        padre.tipo = nodoT.tipo;
+        padre.valor = nodoT.valor;
 
-    // IMPORTANTE
-    padre.valorEvaluado = nodoT.valorEvaluado;
+        // IMPORTANTE
+        padre.valorEvaluado = nodoT.valorEvaluado;
 
-    padre.TS =
-        nodoT.TS != null
-        ? nodoT.TS
-        : tablaGlobal;
+        padre.TS = nodoT.TS != null
+                ? nodoT.TS
+                : tablaGlobal;
 
-    return heredarPos(padre, nodoT);
-}
+        return heredarPos(padre, nodoT);
+    }
 
     public Atributos evaluarT_Mul(Atributos nodoT1, Atributos nodoF) {
 
@@ -704,12 +682,11 @@ public class AccionesSemanticas {
         if ("num".equals(nodoT1.tipo)
                 && "num".equals(nodoF.tipo)) {
 
-           int v1 = Integer.parseInt(
-            nodoT1.valorEvaluado.toString()
-        );
+            int v1 = Integer.parseInt(
+                    nodoT1.valorEvaluado.toString());
 
-        int v2 = Integer.parseInt(
-            nodoF.valorEvaluado.toString());
+            int v2 = Integer.parseInt(
+                    nodoF.valorEvaluado.toString());
 
             int resultado = v1 * v2;
 
@@ -764,138 +741,121 @@ public class AccionesSemanticas {
     }
 
     // T -> T / F
-   public Atributos evaluarT_Div(Atributos nodoT1, Atributos nodoF) {
-
-    System.out.println(
-        "[DEBUG] evaluarT_Div → " +
-        nodoT1.valor +
-        " / " +
-        nodoF.valor +
-        "  tipos: " +
-        nodoT1.tipo +
-        " / " +
-        nodoF.tipo
-    );
-
-    Atributos padre = new Atributos();
-
-    TablaSimbolos ts =
-        (nodoT1.TS != null)
-        ? nodoT1.TS
-        : tablaGlobal;
-
-    if ("num".equals(nodoT1.tipo)
-            && "num".equals(nodoF.tipo)) {
-
-         int v1 = Integer.parseInt(
-            nodoT1.valorEvaluado.toString()
-        );
-
-        int v2 = Integer.parseInt(
-            nodoF.valorEvaluado.toString());
-
-        if (v2 == 0) {
-
-            reportarSem(
-                CatalogoErrores.divisionEntreCero(
-                    nodoF.linea,
-                    nodoF.columna
-                )
-            );
-
-            padre.tipo = "error";
-            padre.valor = "error";
-
-            return padre;
-        }
-
-        int resultado = v1 / v2;
-
-        padre.tipo = "num";
-
-        padre.valor =
-            "" +
-            nodoT1.valor +
-            " / " +
-            nodoF.valor;
-
-        padre.valorEvaluado = resultado;
+    public Atributos evaluarT_Div(Atributos nodoT1, Atributos nodoF) {
 
         System.out.println(
-            "[DEBUG] DIV REAL → " +
-            v1 +
-            " / " +
-            v2 +
-            " = " +
-            resultado
-        );
-
-    } else {
-
-        heredarPos(padre, nodoT1, nodoF);
-
-        if (!yaEsError(nodoT1.tipo, nodoF.tipo)) {
-
-            reportarSem(
-                CatalogoErrores.tiposIncompatibles(
-                    "/",
-                    String.valueOf(nodoT1.tipo),
-                    String.valueOf(nodoF.tipo),
-                    padre.linea,
-                    padre.columna
-                )
-            );
-        }
-
-        padre.tipo = "error";
-        padre.valor = "error";
-    }
-
-    padre.TS = ts;
-
-    System.out.println(
-        "[DEBUG] evaluarT_Div resultado → (" +
-        padre.valor +
-        ") : " +
-        padre.tipo +
-        " = " +
-        padre.valorEvaluado
-    );
-
-    return heredarPos(padre, nodoT1, nodoF);
-}
-
-    // T -> F
-   public Atributos evaluarT_F(Atributos nodoF) {
-    Atributos padre = new Atributos();
-
-    padre.tipo = nodoF.tipo;
-    padre.valor = nodoF.valor;
-
-    // IMPORTANTE
-    padre.valorEvaluado = nodoF.valorEvaluado;
-
-    padre.TS =
-        nodoF.TS != null
-        ? nodoF.TS
-        : tablaGlobal;
-
-    return heredarPos(padre, nodoF);
-}
-    // F -> K O
-    public Atributos evaluarF_KO(Atributos nodoK, Atributos nodoO) {
-
-        System.out.println(
-                "[DEBUG] evaluarF_KO → id=" +
-                        nodoK.valor +
-                        " | nodoO.tipo=" +
-                        nodoO.tipo);
+                "[DEBUG] evaluarT_Div → " +
+                        nodoT1.valor +
+                        " / " +
+                        nodoF.valor +
+                        "  tipos: " +
+                        nodoT1.tipo +
+                        " / " +
+                        nodoF.tipo);
 
         Atributos padre = new Atributos();
 
-        TablaSimbolos ts = (nodoK.TS != null)
-                ? nodoK.TS
+        TablaSimbolos ts = (nodoT1.TS != null)
+                ? nodoT1.TS
                 : tablaGlobal;
+
+        if ("num".equals(nodoT1.tipo)
+                && "num".equals(nodoF.tipo)) {
+
+            int v1 = Integer.parseInt(
+                    nodoT1.valorEvaluado.toString());
+
+            int v2 = Integer.parseInt(
+                    nodoF.valorEvaluado.toString());
+
+            if (v2 == 0) {
+
+                reportarSem(
+                        CatalogoErrores.divisionEntreCero(
+                                nodoF.linea,
+                                nodoF.columna));
+
+                padre.tipo = "error";
+                padre.valor = "error";
+
+                return padre;
+            }
+
+            int resultado = v1 / v2;
+
+            padre.tipo = "num";
+
+            padre.valor = "" +
+                    nodoT1.valor +
+                    " / " +
+                    nodoF.valor;
+
+            padre.valorEvaluado = resultado;
+
+            System.out.println(
+                    "[DEBUG] DIV REAL → " +
+                            v1 +
+                            " / " +
+                            v2 +
+                            " = " +
+                            resultado);
+
+        } else {
+
+            heredarPos(padre, nodoT1, nodoF);
+
+            if (!yaEsError(nodoT1.tipo, nodoF.tipo)) {
+
+                reportarSem(
+                        CatalogoErrores.tiposIncompatibles(
+                                "/",
+                                String.valueOf(nodoT1.tipo),
+                                String.valueOf(nodoF.tipo),
+                                padre.linea,
+                                padre.columna));
+            }
+
+            padre.tipo = "error";
+            padre.valor = "error";
+        }
+
+        padre.TS = ts;
+
+        System.out.println(
+                "[DEBUG] evaluarT_Div resultado → (" +
+                        padre.valor +
+                        ") : " +
+                        padre.tipo +
+                        " = " +
+                        padre.valorEvaluado);
+
+        return heredarPos(padre, nodoT1, nodoF);
+    }
+
+    // T -> F
+    public Atributos evaluarT_F(Atributos nodoF) {
+        Atributos padre = new Atributos();
+
+        padre.tipo = nodoF.tipo;
+        padre.valor = nodoF.valor;
+
+        // IMPORTANTE
+        padre.valorEvaluado = nodoF.valorEvaluado;
+
+        padre.TS = nodoF.TS != null
+                ? nodoF.TS
+                : tablaGlobal;
+
+        return heredarPos(padre, nodoF);
+    }
+
+    // F -> K O
+    public Atributos evaluarF_KO(Atributos nodoK, Atributos nodoO) {
+
+        System.out.println("[DEBUG] evaluarF_KO → id=" + nodoK.valor + " | nodoO.tipo=" + nodoO.tipo);
+        Atributos padre = new Atributos();
+
+        TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
 
         String id = nodoK.valor;
 
@@ -908,46 +868,28 @@ public class AccionesSemanticas {
 
         TablaSimbolos.Simbolo entry = ts.buscar(id);
 
-        // =========================================
-        // VARIABLE
-        // =========================================
-        if (nodoO.tipo == null || nodoO.tipo.equals("ε")) {
 
+        if (nodoO.tipo == null || nodoO.tipo.equals("ε")) {
             if (entry != null) {
 
                 padre.tipo = entry.tipo;
 
                 // Nombre de variable
                 padre.valor = id;
-
                 // Valor REAL
                 padre.valorEvaluado = entry.valor;
 
-                System.out.println(
-                        "[DEBUG] evaluarF_KO → variable '" +
-                                id +
-                                "' = " +
-                                padre.valorEvaluado +
-                                " : " +
-                                padre.tipo);
+                System.out.println("[DEBUG] evaluarF_KO → variable '" + id + "' = " + padre.valorEvaluado + " : " + padre.tipo);
 
             } else {
-
-                reportarSem(
-                        CatalogoErrores.identificadorNoDeclarado(
-                                id,
-                                nodoK.linea,
-                                nodoK.columna));
-
+                reportarSem(CatalogoErrores.identificadorNoDeclarado(id, nodoK.linea, nodoK.columna));
                 padre.tipo = "error";
                 padre.valor = id;
             }
 
         }
 
-        // =========================================
-        // LLAMADA A MÉTODO
-        // =========================================
+
         else {
 
             if (entry != null) {
@@ -956,40 +898,18 @@ public class AccionesSemanticas {
 
                     padre.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
                     padre.valorEvaluado = entry.valorRetorno;
-                    padre.valor = id + "(" +
-                            (nodoO.lista != null ? String.join(", ", nodoO.lista) : "") + ")";
+                    padre.valor = id + "(" + (nodoO.lista != null ? String.join(", ", nodoO.lista) : "") + ")";
 
-                    System.out.println("[DEBUG] evaluarF_KO → llamada '" + padre.valor
-                            + "' ret_tipo=" + padre.tipo + " valorRetorno=" + padre.valorEvaluado);
+                    System.out.println("[DEBUG] evaluarF_KO → llamada '" + padre.valor + "' ret_tipo=" + padre.tipo + " valorRetorno=" + padre.valorEvaluado);
 
                 } else {
-
-                    reportarSem(
-                            CatalogoErrores.parametrosIncompatibles(
-                                    id,
-                                    entry.params == null
-                                            ? ""
-                                            : String.join(",", entry.params),
-
-                                    nodoO.lista == null
-                                            ? ""
-                                            : String.join(",", nodoO.lista),
-
-                                    nodoK.linea,
-                                    nodoK.columna));
-
+                    reportarSem(CatalogoErrores.parametrosIncompatibles(id, entry.params == null ? "" : String.join(",", entry.params), nodoO.lista == null ? ""  : String.join(",", nodoO.lista), nodoK.linea, nodoK.columna));
                     padre.tipo = "error";
                     padre.valor = id;
                 }
 
             } else {
-
-                reportarSem(
-                        CatalogoErrores.identificadorNoDeclarado(
-                                id,
-                                nodoK.linea,
-                                nodoK.columna));
-
+                reportarSem(CatalogoErrores.identificadorNoDeclarado( id, nodoK.linea, nodoK.columna));
                 padre.tipo = "error";
                 padre.valor = id;
             }
@@ -1050,16 +970,15 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.tipo = nodoE.tipo;
         padre.valor = "(" + nodoE.valor + ")";
-        padre.valorEvaluado = nodoE.valorEvaluado; 
+        padre.valorEvaluado = nodoE.valorEvaluado;
         padre.TS = nodoE.TS != null ? nodoE.TS : tablaGlobal;
-       System.out.println(
-        "[DEBUG] evaluarF_Parentesis resultado → ("
-        + padre.valor
-        + ") : "
-        + padre.tipo
-        + " = "
-        + padre.valorEvaluado
-    );
+        System.out.println(
+                "[DEBUG] evaluarF_Parentesis resultado → ("
+                        + padre.valor
+                        + ") : "
+                        + padre.tipo
+                        + " = "
+                        + padre.valorEvaluado);
         return heredarPos(padre, nodoE);
     }
 
@@ -1092,8 +1011,14 @@ public class AccionesSemanticas {
         nodoZ.lista.add(nodoE.tipo);
         nodoZ.listaValores = new ArrayList<>();
         nodoZ.listaValores.add(nodoE.valorEvaluado);
-        if (nodoW.lista != null) nodoZ.lista.addAll(nodoW.lista);
-        if (nodoW.listaValores != null) nodoZ.listaValores.addAll(nodoW.listaValores);
+        if (nodoW.lista != null)
+            nodoZ.lista.addAll(nodoW.lista);
+        if (nodoW.listaValores != null)
+            nodoZ.listaValores.addAll(nodoW.listaValores);
+        nodoZ.listaNombres = new ArrayList<>();
+        nodoZ.listaNombres.add(nodoE.valor);
+        if (nodoW.listaNombres != null)
+            nodoZ.listaNombres.addAll(nodoW.listaNombres);
         System.out.println("[DEBUG] evaluarZ_E_W resultado → args=" + nodoZ.lista);
         return nodoZ;
     }
@@ -1103,6 +1028,7 @@ public class AccionesSemanticas {
         Atributos nodoZ = new Atributos();
         nodoZ.lista = new ArrayList<>();
         nodoZ.listaValores = new ArrayList<>();
+        nodoZ.listaNombres = new ArrayList<>();
         return nodoZ;
     }
 
@@ -1115,8 +1041,14 @@ public class AccionesSemanticas {
         nodoW.lista.add(nodoE.tipo);
         nodoW.listaValores = new ArrayList<>();
         nodoW.listaValores.add(nodoE.valorEvaluado);
-        if (nodoW1.lista != null) nodoW.lista.addAll(nodoW1.lista);
-        if (nodoW1.listaValores != null) nodoW.listaValores.addAll(nodoW1.listaValores);
+        if (nodoW1.lista != null)
+            nodoW.lista.addAll(nodoW1.lista);
+        if (nodoW1.listaValores != null)
+            nodoW.listaValores.addAll(nodoW1.listaValores);
+        nodoW.listaNombres = new ArrayList<>();
+        nodoW.listaNombres.add(nodoE.valor);
+        if (nodoW1.listaNombres != null)
+            nodoW.listaNombres.addAll(nodoW1.listaNombres);
         System.out.println("[DEBUG] evaluarW_Lista resultado → args=" + nodoW.lista);
         return nodoW;
     }
@@ -1126,6 +1058,7 @@ public class AccionesSemanticas {
         Atributos nodoW = new Atributos();
         nodoW.lista = new ArrayList<>();
         nodoW.listaValores = new ArrayList<>();
+        nodoW.listaNombres = new ArrayList<>();
         return nodoW;
     }
 
@@ -1156,6 +1089,17 @@ public class AccionesSemanticas {
         if (entry != null) {
             if (compatibles(entry.params, nodoZ.lista)) {
                 nodoY.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
+
+                if (entry.paramNombres != null
+                        && nodoZ.listaValores != null
+                        && entry.paramNombres.size() == nodoZ.listaValores.size()) {
+                    for (int i = 0; i < entry.paramNombres.size(); i++) {
+                        tablaGlobal.actualizarValor(
+                                entry.paramNombres.get(i),
+                                nodoZ.listaValores.get(i));
+                    }
+                }
+
                 nodoY.valorEvaluado = entry.valorRetorno;
                 System.out.println("[DEBUG] evaluarY_Llamada resultado → '" + nodoK.valor
                         + "' OK valorRetorno=" + entry.valorRetorno);
@@ -1180,7 +1124,9 @@ public class AccionesSemanticas {
         Atributos nodoM = new Atributos();
         TablaSimbolos TS_Padre = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
 
-        boolean insertado = TS_Padre.insertarMetodo(nodoK.valor, nodoZ.lista, nodoX.tipo, nodoK.linea, nodoK.columna);
+        List<String> paramNombres = nodoZ.listaNombres != null ? nodoZ.listaNombres : new ArrayList<>();
+        boolean insertado = TS_Padre.insertarMetodo(nodoK.valor, nodoZ.lista, paramNombres, nodoX.tipo, nodoK.linea,
+                nodoK.columna);
         if (!insertado) {
             reportarSem(CatalogoErrores.metodoRedefinido(nodoK.valor, nodoK.linea, nodoK.columna));
             nodoM.tipo = "error";
@@ -1318,8 +1264,13 @@ public class AccionesSemanticas {
     }
 
     private double toDouble(Object val) {
-        if (val instanceof Number) return ((Number) val).doubleValue();
-        try { return Double.parseDouble(val.toString()); } catch (Exception e) { return 0; }
+        if (val instanceof Number)
+            return ((Number) val).doubleValue();
+        try {
+            return Double.parseDouble(val.toString());
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private void reportar(String msg) {

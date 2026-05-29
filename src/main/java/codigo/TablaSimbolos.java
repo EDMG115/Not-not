@@ -56,19 +56,20 @@ public class TablaSimbolos {
         }
 
         Simbolo nuevoSimbolo = new Simbolo(
-                nombre, tipo, null, rol, null, null, linea, columna, false);
+                nombre, tipo, null, rol, null, null, null, linea, columna, false);
         ambitoActual.put(nombre, nuevoSimbolo);
         return true;
     }
 
-    public boolean insertarMetodo(String nombre, List<String> params, String ret_tipo, int linea, int columna) {
+    public boolean insertarMetodo(String nombre, List<String> params, List<String> paramNombres,
+                                   String ret_tipo, int linea, int columna) {
         HashMap<String, Simbolo> ambitoActual = pilaAmbitos.peek();
         if (ambitoActual.containsKey(nombre)) {
             return false;
         }
 
         Simbolo nuevoSimbolo = new Simbolo(
-                nombre, null, null, "metodo", params, ret_tipo, linea, columna, false);
+                nombre, null, null, "metodo", params, paramNombres, ret_tipo, linea, columna, false);
         ambitoActual.put(nombre, nuevoSimbolo);
         return true;
     }
@@ -110,6 +111,7 @@ public class TablaSimbolos {
         public Object valor;
         public String rol;       // variable o metodo
         public List<String> params; // metodos
+        public List<String> paramNombres; // nombres de los parámetros formales
         public String ret_tipo;  // metodos
         public Object valorRetorno; // valor calculado en el SEND del método
         public int linea;
@@ -117,13 +119,14 @@ public class TablaSimbolos {
         public boolean inicializada;
 
         public Simbolo(String nombre, String tipo, Object valor, String rol,
-                       List<String> params, String ret_tipo,
+                       List<String> params, List<String> paramNombres, String ret_tipo,
                        int linea, int columna, boolean inicializada) {
             this.nombre = nombre;
             this.tipo = tipo;
             this.valor = valor;
             this.rol = rol;
             this.params = params;
+            this.paramNombres = paramNombres;
             this.ret_tipo = ret_tipo;
             this.linea = linea;
             this.columna = columna;
