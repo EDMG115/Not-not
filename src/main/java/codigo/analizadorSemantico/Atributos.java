@@ -12,8 +12,11 @@ public class Atributos {
     public Object valorEvaluado; //
     public TablaSimbolos TS;
     public List<String> lista;
+    public List<Object> listaValores;
 
     public String tipo_izq;
+    public Object valorIzq;
+    public Object valorDer;
 
     public int linea;
     public int columna;

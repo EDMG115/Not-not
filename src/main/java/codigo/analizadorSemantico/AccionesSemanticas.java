@@ -145,6 +145,7 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.TS = hijo.TS;
         padre.tipo = hijo.tipo;
+        padre.valorEvaluado = hijo.valorEvaluado;
         System.out.println("[DEBUG] evaluarN resultado → tipo=" + padre.tipo);
         return padre;
     }
@@ -171,11 +172,12 @@ public class AccionesSemanticas {
                 padre.tipo = "error";
                 return padre;
             }
-            existente.valor = nodoE.valor;
+            existente.valor = nodoE.valorEvaluado;
             existente.inicializada = true;
 
             padre.tipo = existente.tipo;
-            padre.valor = String.valueOf(nodoE.valor);
+            padre.valor = String.valueOf(nodoE.valorEvaluado);
+            padre.valorEvaluado = nodoE.valorEvaluado;
             System.out
                     .println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' reasignada con tipo=" + padre.tipo);
             return padre;
@@ -183,17 +185,18 @@ public class AccionesSemanticas {
 
         // Primera vez: declaramos la variable en el ámbito actual.
         boolean insertado = ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
-        ts.actualizarValor(id, nodoE.valor);
+        ts.actualizarValor(id, nodoE.valorEvaluado);
         if (!insertado) {
             reportarSem(CatalogoErrores.variableRedeclarada(id, nodoK.linea, nodoK.columna));
             padre.tipo = "error";
             return padre;
         }
 
-        // Propagar tipo y valor
+        // Propagar tipo y valor real
         padre.tipo = nodoE.tipo;
-        padre.valor = String.valueOf(nodoE.valor);
-        System.out.println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' declarada = (" + padre.valor + ") : "
+        padre.valor = String.valueOf(nodoE.valorEvaluado);
+        padre.valorEvaluado = nodoE.valorEvaluado;
+        System.out.println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' declarada = (" + padre.valorEvaluado + ") : "
                 + padre.tipo);
         return padre;
     }
@@ -231,6 +234,9 @@ public class AccionesSemanticas {
         if ("bool".equals(nodoP1.tipo) && "bool".equals(nodoQ.tipo)) {
             padre.tipo = "bool";
             padre.valor = "(" + nodoP1.valor + " OR " + nodoQ.valor + ")";
+            if (nodoP1.valorEvaluado != null && nodoQ.valorEvaluado != null) {
+                padre.valorEvaluado = (Boolean) nodoP1.valorEvaluado || (Boolean) nodoQ.valorEvaluado;
+            }
         } else {
             if (!yaEsError(nodoP1.tipo, nodoQ.tipo)) {
                 String malo = !"bool".equals(nodoP1.tipo) ? nodoP1.tipo : nodoQ.tipo;
@@ -266,6 +272,9 @@ public class AccionesSemanticas {
         if ("bool".equals(nodoQ1.tipo) && "bool".equals(nodoB.tipo)) {
             padre.tipo = "bool";
             padre.valor = "(" + nodoQ1.valor + " AND " + nodoB.valor + ")";
+            if (nodoQ1.valorEvaluado != null && nodoB.valorEvaluado != null) {
+                padre.valorEvaluado = (Boolean) nodoQ1.valorEvaluado && (Boolean) nodoB.valorEvaluado;
+            }
         } else {
             if (!yaEsError(nodoQ1.tipo, nodoB.tipo)) {
                 String malo = !"bool".equals(nodoQ1.tipo) ? nodoQ1.tipo : nodoB.tipo;
@@ -300,6 +309,9 @@ public class AccionesSemanticas {
         if ("bool".equals(nodoB1.tipo)) {
             padre.tipo = "bool";
             padre.valor = "(NOT " + nodoB1.valor + ")";
+            if (nodoB1.valorEvaluado != null) {
+                padre.valorEvaluado = !(Boolean) nodoB1.valorEvaluado;
+            }
         } else {
             if (!yaEsError(nodoB1.tipo)) {
                 reportarSem(CatalogoErrores.operandoNoBooleano("NOT", String.valueOf(nodoB1.tipo),
@@ -335,6 +347,7 @@ public class AccionesSemanticas {
             : tablaGlobal;
 
     nodoH.tipo_izq = nodoR.tipo;
+    nodoH.valorIzq = nodoR.valorEvaluado;
 
     heredarPos(nodoH, nodoR);
 
@@ -400,6 +413,7 @@ public class AccionesSemanticas {
         padre.TS = ts;
         padre.op = nodoG.op;
         padre.tipoDer = nodoR.tipo;
+        padre.valorDer = nodoR.valorEvaluado;
         padre.valor = nodoR.valor;
         System.out.println("[DEBUG] evaluarH_GR resultado → op=" + padre.op + " | tipoDer=" + padre.tipoDer
                 + " | valor=" + padre.valor);
@@ -429,8 +443,23 @@ public class AccionesSemanticas {
 
         if ("num".equals(tipoIzq) && "num".equals(tipoDer)) {
             nodoH.tipo = "bool";
+            if (nodoH.valorIzq != null && nodoH.valorDer != null) {
+                double left = toDouble(nodoH.valorIzq);
+                double right = toDouble(nodoH.valorDer);
+                switch (op) {
+                    case "<":  nodoH.valorEvaluado = left < right;  break;
+                    case ">":  nodoH.valorEvaluado = left > right;  break;
+                    case "<=": nodoH.valorEvaluado = left <= right; break;
+                    case ">=": nodoH.valorEvaluado = left >= right; break;
+                    case "=":  nodoH.valorEvaluado = left == right; break;
+                    default:   nodoH.valorEvaluado = false;
+                }
+            }
         } else if ("cad".equals(tipoIzq) && "cad".equals(tipoDer) && "=".equals(op)) {
             nodoH.tipo = "bool";
+            if (nodoH.valorIzq != null && nodoH.valorDer != null) {
+                nodoH.valorEvaluado = nodoH.valorIzq.toString().equals(nodoH.valorDer.toString());
+            }
         } else {
             if (!yaEsError(tipoIzq, tipoDer)) {
                 reportarSem(CatalogoErrores.comparacionInvalida(
@@ -439,7 +468,7 @@ public class AccionesSemanticas {
             }
             nodoH.tipo = "error";
         }
-        System.out.println("[DEBUG] reevaluarH resultado → tipo=" + nodoH.tipo);
+        System.out.println("[DEBUG] reevaluarH resultado → tipo=" + nodoH.tipo + " valorEvaluado=" + nodoH.valorEvaluado);
         return nodoH;
     }
 
@@ -869,6 +898,13 @@ public class AccionesSemanticas {
 
         String id = nodoK.valor;
 
+        // SPIFF no puede usarse en una expresión (es sentencia de impresión)
+        if ("SPIFF".equals(id) && (nodoO.tipo != null && !nodoO.tipo.equals("ε"))) {
+            reportar("Error: SPIFF no puede usarse en una expresión.");
+            padre.tipo = "error";
+            return padre;
+        }
+
         TablaSimbolos.Simbolo entry = ts.buscar(id);
 
         // =========================================
@@ -990,6 +1026,7 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.tipo = "cad";
         padre.valor = nodoCad.valor;
+        padre.valorEvaluado = nodoCad.valor;
         padre.TS = nodoCad.TS != null ? nodoCad.TS : tablaGlobal;
         return heredarPos(padre, nodoCad);
     }
@@ -1000,6 +1037,7 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.tipo = "bool";
         padre.valor = nodoBool.valor;
+        padre.valorEvaluado = Boolean.parseBoolean(nodoBool.valor);
         padre.TS = nodoBool.TS != null ? nodoBool.TS : tablaGlobal;
         return heredarPos(padre, nodoBool);
     }
@@ -1010,6 +1048,7 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.tipo = "null";
         padre.valor = "null";
+        padre.valorEvaluado = null;
         padre.TS = nodoNull.TS != null ? nodoNull.TS : tablaGlobal;
         return heredarPos(padre, nodoNull);
     }
@@ -1039,6 +1078,7 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.tipo = "call";
         padre.lista = nodoZ.lista;
+        padre.listaValores = nodoZ.listaValores;
         padre.TS = nodoZ.TS != null ? nodoZ.TS : tablaGlobal;
         return padre;
     }
@@ -1048,6 +1088,7 @@ public class AccionesSemanticas {
         Atributos padre = new Atributos();
         padre.tipo = "ε";
         padre.lista = new ArrayList<>();
+        padre.listaValores = new ArrayList<>();
         return padre;
     }
 
@@ -1058,8 +1099,10 @@ public class AccionesSemanticas {
         Atributos nodoZ = new Atributos();
         nodoZ.lista = new ArrayList<>();
         nodoZ.lista.add(nodoE.tipo);
-        if (nodoW.lista != null)
-            nodoZ.lista.addAll(nodoW.lista);
+        nodoZ.listaValores = new ArrayList<>();
+        nodoZ.listaValores.add(nodoE.valorEvaluado);
+        if (nodoW.lista != null) nodoZ.lista.addAll(nodoW.lista);
+        if (nodoW.listaValores != null) nodoZ.listaValores.addAll(nodoW.listaValores);
         System.out.println("[DEBUG] evaluarZ_E_W resultado → args=" + nodoZ.lista);
         return nodoZ;
     }
@@ -1068,6 +1111,7 @@ public class AccionesSemanticas {
     public Atributos evaluarZ_Vacio() {
         Atributos nodoZ = new Atributos();
         nodoZ.lista = new ArrayList<>();
+        nodoZ.listaValores = new ArrayList<>();
         return nodoZ;
     }
 
@@ -1078,8 +1122,10 @@ public class AccionesSemanticas {
         Atributos nodoW = new Atributos();
         nodoW.lista = new ArrayList<>();
         nodoW.lista.add(nodoE.tipo);
-        if (nodoW1.lista != null)
-            nodoW.lista.addAll(nodoW1.lista);
+        nodoW.listaValores = new ArrayList<>();
+        nodoW.listaValores.add(nodoE.valorEvaluado);
+        if (nodoW1.lista != null) nodoW.lista.addAll(nodoW1.lista);
+        if (nodoW1.listaValores != null) nodoW.listaValores.addAll(nodoW1.listaValores);
         System.out.println("[DEBUG] evaluarW_Lista resultado → args=" + nodoW.lista);
         return nodoW;
     }
@@ -1088,6 +1134,7 @@ public class AccionesSemanticas {
     public Atributos evaluarW_Vacio() {
         Atributos nodoW = new Atributos();
         nodoW.lista = new ArrayList<>();
+        nodoW.listaValores = new ArrayList<>();
         return nodoW;
     }
 
@@ -1096,6 +1143,23 @@ public class AccionesSemanticas {
         System.out.println("[DEBUG] evaluarY_Llamada → " + nodoK.valor + "(" + nodoZ.lista + ")");
         Atributos nodoY = new Atributos();
         TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
+
+        // SPIFF: método especial de impresión en consola
+        if ("SPIFF".equals(nodoK.valor)) {
+            if (nodoZ.listaValores != null && !nodoZ.listaValores.isEmpty()) {
+                for (Object val : nodoZ.listaValores) {
+                    String mensaje = String.valueOf(val);
+                    System.out.println(mensaje);
+                    reportar(mensaje);
+                }
+                nodoY.tipo = "ok";
+            } else {
+                reportar("SPIFF requiere al menos un argumento");
+                nodoY.tipo = "error";
+            }
+            return nodoY;
+        }
+
         TablaSimbolos.Simbolo entry = ts.buscar(nodoK.valor);
 
         if (entry != null) {
@@ -1215,6 +1279,7 @@ public class AccionesSemanticas {
         Atributos nodoX = new Atributos();
         nodoX.tipo = nodoE.tipo;
         nodoX.valor = nodoE.valor;
+        nodoX.valorEvaluado = nodoE.valorEvaluado;
         nodoX.TS = nodoE.TS != null ? nodoE.TS : tablaGlobal;
         System.out.println("[DEBUG] evaluarX_Retorno resultado → ret=(" + nodoX.valor + ") : " + nodoX.tipo);
         return nodoX;
@@ -1250,6 +1315,11 @@ public class AccionesSemanticas {
 
     public List<String> getListaMensajes() {
         return mensajes;
+    }
+
+    private double toDouble(Object val) {
+        if (val instanceof Number) return ((Number) val).doubleValue();
+        try { return Double.parseDouble(val.toString()); } catch (Exception e) { return 0; }
     }
 
     private void reportar(String msg) {
