@@ -11,6 +11,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 public class AnalizadorSemantico {
 
@@ -23,13 +25,58 @@ public class AnalizadorSemantico {
         acciones.setGestor(gestor);
     }
 
-    // Manejo de ámbitos: el parser las invoca al abrir '{' y cerrar '}' un bloque.
-    public void entrarAmbito() {
+    // ── Ámbitos de métodos ────────────────────────────────────────────────────
+    public void entrarAmbito() { tablaGlobal.entrarBloque(); }
+    public void salirAmbito()  { tablaGlobal.salirBloque();  }
+
+    // ── Ámbitos de ramas condicionales ───────────────────────────────────────
+    // Cada D (DONDE … SINO) tiene su propia entrada en la pila para saber si
+    // alguna rama ya fue tomada (evita que ENCASO/SINO ejecuten cuando no tocan).
+    private final Deque<Boolean> pilaAlgunaRamaActiva = new ArrayDeque<>();
+    private final Deque<Boolean> pilaCondicionRama    = new ArrayDeque<>();
+
+    /** Llamado cuando el parser desplaza el token DONDE: inicia un nuevo D. */
+    public void iniciarCondicional() {
+        pilaAlgunaRamaActiva.push(false);
+    }
+
+    /** Llamado cuando { abre una rama DONDE/ENCASO con condición `cond`. */
+    public void iniciarRamificacion(boolean cond) {
+        boolean yaActiva = !pilaAlgunaRamaActiva.isEmpty() && pilaAlgunaRamaActiva.peek();
+        boolean activa   = !yaActiva && cond;
+        pilaCondicionRama.push(activa);
+        if (activa && !pilaAlgunaRamaActiva.isEmpty()) {
+            pilaAlgunaRamaActiva.pop();
+            pilaAlgunaRamaActiva.push(true);
+        }
         tablaGlobal.entrarBloque();
     }
 
-    public void salirAmbito() {
-        tablaGlobal.salirBloque();
+    /** Llamado cuando { abre la rama SINO. */
+    public void iniciarRamificacionSino() {
+        boolean yaActiva = !pilaAlgunaRamaActiva.isEmpty() && pilaAlgunaRamaActiva.peek();
+        boolean activa   = !yaActiva;
+        pilaCondicionRama.push(activa);
+        if (activa && !pilaAlgunaRamaActiva.isEmpty()) {
+            pilaAlgunaRamaActiva.pop();
+            pilaAlgunaRamaActiva.push(true);
+        }
+        tablaGlobal.entrarBloque();
+    }
+
+    /** Llamado cuando } cierra una rama condicional. */
+    public void cerrarRamificacion() {
+        boolean activa = !pilaCondicionRama.isEmpty() && pilaCondicionRama.pop();
+        if (activa) {
+            tablaGlobal.fusionarEnPadre();   // variables de la rama → scope padre
+        } else {
+            tablaGlobal.salirBloque();        // rama descartada
+        }
+    }
+
+    /** Llamado cuando D queda completamente reducido. */
+    public void finalizarCondicional() {
+        if (!pilaAlgunaRamaActiva.isEmpty()) pilaAlgunaRamaActiva.pop();
     }
 
 
@@ -232,9 +279,11 @@ public class AnalizadorSemantico {
             case 48: // J -> ε
                 return acciones.evaluarJ_Vacio();
 
-            case 49: // D -> DONDE [ P ] { J } U SINO { J }
+            case 49: { // D -> DONDE [ P ] { J } U SINO { J }
                 // hijos[2]=P hijos[5]=J1 hijos[7]=U hijos[10]=J2
+                finalizarCondicional(); // limpia el flag para el siguiente D
                 return acciones.evaluarD_Condicional(hijos[2], hijos[5], hijos[7], hijos[10]);
+            }
 
             case 50: // U -> ENCASO [ P ] { J } U
                 // hijos[2]=P hijos[5]=J hijos[7]=U1

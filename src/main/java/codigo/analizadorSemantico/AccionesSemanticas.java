@@ -160,30 +160,30 @@ public class AccionesSemanticas {
         nodoE.TS = ts;
 
         String id = nodoK.valor;
-        // Buscamos en todos los ámbitos visibles (actual + englobantes).
-        TablaSimbolos.Simbolo existente = ts.buscar(id);
 
-        if (existente != null) {
-            // Reasignación: la variable ya existe, validamos compatibilidad de tipo.
-            if (!compatibleAsignacion(existente.tipo, nodoE.tipo)) {
+        // Buscar SOLO en el ámbito actual para detectar redeclaración en el mismo bloque.
+        // Si existe en un ámbito exterior, es una nueva variable local (shadowing).
+        TablaSimbolos.Simbolo enActual = ts.buscarEnAmbitoActual(id);
+
+        if (enActual != null) {
+            // Ya existe en ESTE bloque: es reasignación
+            if (!compatibleAsignacion(enActual.tipo, nodoE.tipo)) {
                 reportarSem(CatalogoErrores.tipoIncompatibleReasignacion(
-                        id, String.valueOf(existente.tipo), String.valueOf(nodoE.tipo),
+                        id, String.valueOf(enActual.tipo), String.valueOf(nodoE.tipo),
                         nodoK.linea, nodoK.columna));
                 padre.tipo = "error";
                 return padre;
             }
-            existente.valor = nodoE.valorEvaluado;
-            existente.inicializada = true;
-
-            padre.tipo = existente.tipo;
+            enActual.valor = nodoE.valorEvaluado;
+            enActual.inicializada = true;
+            padre.tipo = enActual.tipo;
             padre.valor = String.valueOf(nodoE.valorEvaluado);
             padre.valorEvaluado = nodoE.valorEvaluado;
-            System.out
-                    .println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' reasignada con tipo=" + padre.tipo);
+            System.out.println("[DEBUG] evaluarV_Declaracion resultado → '" + id + "' reasignada con tipo=" + padre.tipo);
             return padre;
         }
 
-        // Primera vez: declaramos la variable en el ámbito actual.
+        // No existe en el ámbito actual: nueva declaración (puede ser shadowing de outer scope)
         boolean insertado = ts.insertar(id, nodoE.tipo, "variable", nodoK.linea, nodoK.columna);
         ts.actualizarValor(id, nodoE.valorEvaluado);
         if (!insertado) {
@@ -400,6 +400,7 @@ public class AccionesSemanticas {
         TablaSimbolos ts = (nodoP.TS != null) ? nodoP.TS : tablaGlobal;
         padre.tipo = nodoP.tipo;
         padre.valor = "[" + nodoP.valor + "]";
+        padre.valorEvaluado = nodoP.valorEvaluado;
         padre.TS = ts;
         System.out.println("[DEBUG] evaluarB_Parentesis resultado → (" + padre.valor + ") : " + padre.tipo);
         return heredarPos(padre, nodoP);
@@ -953,23 +954,13 @@ public class AccionesSemanticas {
 
                 if (compatibles(entry.params, nodoO.lista)) {
 
-                    padre.tipo = entry.ret_tipo != null
-                            ? entry.ret_tipo
-                            : "ok";
+                    padre.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
+                    padre.valorEvaluado = entry.valorRetorno;
+                    padre.valor = id + "(" +
+                            (nodoO.lista != null ? String.join(", ", nodoO.lista) : "") + ")";
 
-                    padre.valor = id +
-                            "(" +
-                            (nodoO.lista != null
-                                    ? String.join(", ", nodoO.lista)
-                                    : "")
-                            +
-                            ")";
-
-                    System.out.println(
-                            "[DEBUG] evaluarF_KO → llamada '" +
-                                    padre.valor +
-                                    "' ret_tipo=" +
-                                    padre.tipo);
+                    System.out.println("[DEBUG] evaluarF_KO → llamada '" + padre.valor
+                            + "' ret_tipo=" + padre.tipo + " valorRetorno=" + padre.valorEvaluado);
 
                 } else {
 
@@ -1164,8 +1155,10 @@ public class AccionesSemanticas {
 
         if (entry != null) {
             if (compatibles(entry.params, nodoZ.lista)) {
-                nodoY.tipo = "ok";
-                System.out.println("[DEBUG] evaluarY_Llamada resultado → '" + nodoK.valor + "' OK");
+                nodoY.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
+                nodoY.valorEvaluado = entry.valorRetorno;
+                System.out.println("[DEBUG] evaluarY_Llamada resultado → '" + nodoK.valor
+                        + "' OK valorRetorno=" + entry.valorRetorno);
             } else {
                 reportarSem(CatalogoErrores.parametrosIncompatibles(nodoK.valor,
                         entry.params == null ? "" : String.join(",", entry.params),
@@ -1194,11 +1187,18 @@ public class AccionesSemanticas {
             return nodoM;
         }
 
+        // Guardar el valor calculado por SEND para poder devolverlo en llamadas
+        TablaSimbolos.Simbolo metodoSym = TS_Padre.buscar(nodoK.valor);
+        if (metodoSym != null) {
+            metodoSym.valorRetorno = nodoX.valorEvaluado;
+        }
+
         if ("error".equals(nodoJ.tipo) || "error".equals(nodoX.tipo)) {
             nodoM.tipo = "error";
         } else {
             nodoM.tipo = "ok";
-            System.out.println("[DEBUG] evaluarM_Metodo resultado → '" + nodoK.valor + "' OK, ret_tipo=" + nodoX.tipo);
+            System.out.println("[DEBUG] evaluarM_Metodo resultado → '" + nodoK.valor
+                    + "' OK, ret_tipo=" + nodoX.tipo + " valorRetorno=" + nodoX.valorEvaluado);
         }
         return nodoM;
     }

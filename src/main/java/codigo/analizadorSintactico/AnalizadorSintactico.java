@@ -23,7 +23,8 @@ public class AnalizadorSintactico {
     private Stack<String> pila = new Stack<>();
     private Stack<Atributos> pilaSemantica = new Stack<>();
 
-    private Stack<Boolean> bloquesConAmbito = new Stack<>();
+    // "METODO" | "COND" | "NINGUNO"
+    private Stack<String> bloquesConAmbito = new Stack<>();
 
     private String resultadoFinal = "";
     private boolean error;
@@ -182,7 +183,16 @@ public class AnalizadorSintactico {
 
         String nuevoEstado = normalizarEstado(accion.substring(1));
 
-        boolean abreMetodo = "{".equals(terminal) && ")".equals(simboloPrevio());
+        // Detectar el tipo de bloque ANTES de empujar a la pila
+        String previo = simboloPrevio();
+        boolean abreMetodo    = "{".equals(terminal) && ")".equals(previo);
+        boolean abreCondicion = "{".equals(terminal) && "]".equals(previo);
+        boolean abreSino      = "{".equals(terminal) && "SINO".equals(previo);
+
+        // Detectar apertura de un nuevo D (condicional) cuando se desplaza DONDE
+        if ("DONDE".equals(terminal) && semantica != null) {
+            semantica.iniciarCondicional();
+        }
 
         pila.push(terminal);
         pila.push(nuevoEstado);
@@ -192,13 +202,32 @@ public class AnalizadorSintactico {
 
         if (semantica != null) {
             if ("{".equals(terminal)) {
-                if (abreMetodo)
+                if (abreMetodo) {
                     semantica.entrarAmbito();
-                bloquesConAmbito.push(abreMetodo);
+                    bloquesConAmbito.push("METODO");
+                } else if (abreCondicion) {
+                    // P está dos posiciones bajo el tope en pilaSemantica (] está en el tope)
+                    Atributos condAttr = (pilaSemantica.size() >= 2)
+                            ? pilaSemantica.get(pilaSemantica.size() - 2)
+                            : new Atributos();
+                    boolean cond = (condAttr.valorEvaluado instanceof Boolean)
+                            ? (Boolean) condAttr.valorEvaluado
+                            : false;
+                    semantica.iniciarRamificacion(cond);
+                    bloquesConAmbito.push("COND");
+                } else if (abreSino) {
+                    semantica.iniciarRamificacionSino();
+                    bloquesConAmbito.push("COND");
+                } else {
+                    bloquesConAmbito.push("NINGUNO");
+                }
             } else if ("}".equals(terminal)) {
-                boolean teniaAmbito = !bloquesConAmbito.isEmpty() && bloquesConAmbito.pop();
-                if (teniaAmbito)
+                String tipo = bloquesConAmbito.isEmpty() ? "NINGUNO" : bloquesConAmbito.pop();
+                if ("METODO".equals(tipo)) {
                     semantica.salirAmbito();
+                } else if ("COND".equals(tipo)) {
+                    semantica.cerrarRamificacion();
+                }
             }
         }
 

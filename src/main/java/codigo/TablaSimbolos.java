@@ -2,6 +2,7 @@ package codigo;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Stack;
 
 /**
@@ -35,6 +36,16 @@ public class TablaSimbolos {
             pilaAmbitos.pop();
         } else {
             System.err.println("Error interno: Intento de salir del ámbito global.");
+        }
+    }
+
+    // Fusiona el scope más interno en su padre (usado para ramas condicionales activas).
+    public void fusionarEnPadre() {
+        if (pilaAmbitos.size() <= 1) return;
+        HashMap<String, Simbolo> hijo = pilaAmbitos.pop();
+        HashMap<String, Simbolo> padre = pilaAmbitos.peek();
+        for (Map.Entry<String, Simbolo> e : hijo.entrySet()) {
+            padre.put(e.getKey(), e.getValue());
         }
     }
 
@@ -100,6 +111,7 @@ public class TablaSimbolos {
         public String rol;       // variable o metodo
         public List<String> params; // metodos
         public String ret_tipo;  // metodos
+        public Object valorRetorno; // valor calculado en el SEND del método
         public int linea;
         public int columna;
         public boolean inicializada;
