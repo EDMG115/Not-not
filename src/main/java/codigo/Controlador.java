@@ -135,7 +135,8 @@ public class Controlador {
                     PROCESAR_(_A, _B);
 
                     _RESULTADO: PROCESAR_(5, 10);
-
+                    SPIFF('Resultado de PROCESAR:');
+                    SPIFF(_RESULTADO);
                     #- expresiones complejas -#
                     _FINAL: ((_A + _B) * (_C + 3)) / 2;
                     _CHECK: NOT ((_A > _B) OR false);

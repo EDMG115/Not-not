@@ -13,6 +13,7 @@ public class AccionesSemanticas {
     // o exito
     private List<String> mensajes = new ArrayList<>();
     private GestorErrores gestor;
+    private AnalizadorSemantico semantico; // ← AGREGAR
 
     public AccionesSemanticas(TablaSimbolos tablaGlobal) {
         this.tablaGlobal = tablaGlobal;
@@ -47,7 +48,9 @@ public class AccionesSemanticas {
         }
         return false;
     }
-
+     public void setSemantico(AnalizadorSemantico semantico) { // ← AGREGAR
+        this.semantico = semantico;
+    }
     // S -> INICIO { A } FIN
     public Atributos evaluarS(Atributos nodoA) {
         System.out.println("[DEBUG] evaluarS → nodoA.tipo=" + nodoA.tipo);
@@ -144,6 +147,13 @@ public class AccionesSemanticas {
         System.out.println(
                 "[DEBUG] evaluarV_Declaracion → " + nodoK.valor + " : (" + nodoE.valor + ") tipo=" + nodoE.tipo);
         Atributos padre = new Atributos();
+            if (semantico != null && !semantico.ramaActiva()) {
+        padre.tipo = nodoE.tipo != null ? nodoE.tipo : "ok";
+        padre.valorEvaluado = nodoE.valorEvaluado;
+        System.out.println("[DEBUG] evaluarV_Declaracion → RAMA INACTIVA, ignorando '" + nodoK.valor + "'");
+        return padre;
+    }
+    System.out.println("[DEBUG] ramaActiva=" + (semantico != null ? semantico.ramaActiva() : "semantico null"));
         TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
         nodoK.TS = ts;
         nodoE.TS = ts;
@@ -1063,59 +1073,65 @@ public class AccionesSemanticas {
     }
 
     // Y -> K ( Z ) ;
-    public Atributos evaluarY_Llamada(Atributos nodoK, Atributos nodoZ) {
-        System.out.println("[DEBUG] evaluarY_Llamada → " + nodoK.valor + "(" + nodoZ.lista + ")");
-        Atributos nodoY = new Atributos();
-        TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
+   public Atributos evaluarY_Llamada(Atributos nodoK, Atributos nodoZ) {
+    System.out.println("[DEBUG] evaluarY_Llamada → " + nodoK.valor + "(" + nodoZ.lista + ")");
+    Atributos nodoY = new Atributos();
+    TablaSimbolos ts = (nodoK.TS != null) ? nodoK.TS : tablaGlobal;
 
-        // SPIFF: método especial de impresión en consola
-        if ("SPIFF".equals(nodoK.valor)) {
-            if (nodoZ.listaValores != null && !nodoZ.listaValores.isEmpty()) {
-                for (Object val : nodoZ.listaValores) {
-                    String mensaje = String.valueOf(val);
-                    System.out.println(mensaje);
-                    reportar(mensaje);
-                }
-                nodoY.tipo = "ok";
-            } else {
-                reportar("SPIFF requiere al menos un argumento");
-                nodoY.tipo = "error";
+    // SPIFF: método especial de impresión en consola
+    if ("SPIFF".equals(nodoK.valor)) {
+        if (nodoZ.listaValores != null && !nodoZ.listaValores.isEmpty()) {
+            for (Object val : nodoZ.listaValores) {
+                String mensaje = String.valueOf(val);
+                System.out.println(mensaje);
+                reportar(mensaje);
             }
-            return nodoY;
-        }
-
-        TablaSimbolos.Simbolo entry = ts.buscar(nodoK.valor);
-
-        if (entry != null) {
-            if (compatibles(entry.params, nodoZ.lista)) {
-                nodoY.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
-
-                if (entry.paramNombres != null
-                        && nodoZ.listaValores != null
-                        && entry.paramNombres.size() == nodoZ.listaValores.size()) {
-                    for (int i = 0; i < entry.paramNombres.size(); i++) {
-                        tablaGlobal.actualizarValor(
-                                entry.paramNombres.get(i),
-                                nodoZ.listaValores.get(i));
-                    }
-                }
-
-                nodoY.valorEvaluado = entry.valorRetorno;
-                System.out.println("[DEBUG] evaluarY_Llamada resultado → '" + nodoK.valor
-                        + "' OK valorRetorno=" + entry.valorRetorno);
-            } else {
-                reportarSem(CatalogoErrores.parametrosIncompatibles(nodoK.valor,
-                        entry.params == null ? "" : String.join(",", entry.params),
-                        nodoZ.lista == null ? "" : String.join(",", nodoZ.lista),
-                        nodoK.linea, nodoK.columna));
-                nodoY.tipo = "error";
-            }
+            nodoY.tipo = "ok";
         } else {
-            reportarSem(CatalogoErrores.identificadorNoDeclarado(nodoK.valor, nodoK.linea, nodoK.columna));
+            reportar("SPIFF requiere al menos un argumento");
             nodoY.tipo = "error";
         }
         return nodoY;
     }
+
+    TablaSimbolos.Simbolo entry = ts.buscar(nodoK.valor);
+
+    if (entry != null) {
+        if (compatibles(entry.params, nodoZ.lista)) {
+            nodoY.tipo = entry.ret_tipo != null ? entry.ret_tipo : "ok";
+
+            if (entry.paramNombres != null
+                    && nodoZ.listaValores != null
+                    && entry.paramNombres.size() == nodoZ.listaValores.size()) {
+
+                // Scope temporal para no corromper variables globales
+                TablaSimbolos scopeTemp = new TablaSimbolos(tablaGlobal);
+                for (int i = 0; i < entry.paramNombres.size(); i++) {
+                    scopeTemp.insertar(
+                            entry.paramNombres.get(i),
+                            nodoZ.lista.get(i), "variable", 0, 0);
+                    scopeTemp.actualizarValor(
+                            entry.paramNombres.get(i),
+                            nodoZ.listaValores.get(i));
+                }
+            }
+
+            nodoY.valorEvaluado = entry.valorRetorno;
+            System.out.println("[DEBUG] evaluarY_Llamada resultado → '" + nodoK.valor
+                    + "' OK valorRetorno=" + entry.valorRetorno);
+        } else {
+            reportarSem(CatalogoErrores.parametrosIncompatibles(nodoK.valor,
+                    entry.params == null ? "" : String.join(",", entry.params),
+                    nodoZ.lista == null ? "" : String.join(",", nodoZ.lista),
+                    nodoK.linea, nodoK.columna));
+            nodoY.tipo = "error";
+        }
+    } else {
+        reportarSem(CatalogoErrores.identificadorNoDeclarado(nodoK.valor, nodoK.linea, nodoK.columna));
+        nodoY.tipo = "error";
+    }
+    return nodoY;
+}
 
     // M -> K ( Z ) { J SEND X }
     public Atributos evaluarM_Metodo(Atributos nodoK, Atributos nodoZ, Atributos nodoJ, Atributos nodoX) {
@@ -1137,7 +1153,7 @@ public class AccionesSemanticas {
         TablaSimbolos.Simbolo metodoSym = TS_Padre.buscar(nodoK.valor);
         if (metodoSym != null) {
             metodoSym.valorRetorno = nodoX.valorEvaluado;
-        }
+             metodoSym.nodoRetorno = nodoX;        }
 
         if ("error".equals(nodoJ.tipo) || "error".equals(nodoX.tipo)) {
             nodoM.tipo = "error";
@@ -1222,6 +1238,17 @@ public class AccionesSemanticas {
     // X -> E ;
     public Atributos evaluarX_Retorno(Atributos nodoE) {
         System.out.println("[DEBUG] evaluarX_Retorno → SEND (" + nodoE.valor + ") : " + nodoE.tipo);
+
+            System.out.println("[DEBUG-SEND] nodoE.valor=" + nodoE.valor 
+        + " | valorEvaluado=" + nodoE.valorEvaluado 
+        + " | tipo=" + nodoE.tipo);
+    
+    // buscar manualmente en tabla para diagnóstico
+    if (nodoE.valor != null) {
+        TablaSimbolos.Simbolo sim = tablaGlobal.buscar(nodoE.valor);
+        System.out.println("[DEBUG-SEND] buscar('" + nodoE.valor + "') en tabla = " 
+            + (sim != null ? sim.valor : "NO ENCONTRADO"));
+    }
         Atributos nodoX = new Atributos();
         nodoX.tipo = nodoE.tipo;
         nodoX.valor = nodoE.valor;

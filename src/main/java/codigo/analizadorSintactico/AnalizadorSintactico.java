@@ -129,13 +129,13 @@ public class AnalizadorSintactico {
         AnalizadorSemantico.Produccion p = semantica.getProduccion(numProduccion);
 
         int longitudDerecha = p.getDerecha().size();
-
+/* 
         System.out.println("----------------");
         System.out.println("PRODUCCION: " + p.getIzquierda() + " -> " + p.getDerecha());
         System.out.println("LONGITUD: " + longitudDerecha);
         System.out.println("PILA SINTACTICA: " + pila);
         System.out.println("PILA SEMANTICA SIZE: " + pilaSemantica.size());
-
+*/
         Atributos[] atributosHijos = new Atributos[longitudDerecha];
         for (int i = longitudDerecha - 1; i >= 0; i--) {
             atributosHijos[i] = pilaSemantica.isEmpty()
@@ -206,11 +206,11 @@ public class AnalizadorSintactico {
                     semantica.entrarAmbito();
                     bloquesConAmbito.push("METODO");
                 } else if (abreCondicion) {
-                    // P está dos posiciones bajo el tope en pilaSemantica (] está en el tope)
-                    Atributos condAttr = (pilaSemantica.size() >= 2)
-                            ? pilaSemantica.get(pilaSemantica.size() - 2)
-                            : new Atributos();
-                    boolean cond = (condAttr.valorEvaluado instanceof Boolean)
+                    // La pila semántica tiene: ... [attrs de P] [attr de [] [attr de P] [attr de ]]
+                    // P está 3 posiciones atrás del tope (tope=], -1=[, -2=P evaluado, pero
+                    // en realidad necesitamos buscar el bool más reciente)
+                    Atributos condAttr = buscarUltimoBool();
+                    boolean cond = (condAttr != null && condAttr.valorEvaluado instanceof Boolean)
                             ? (Boolean) condAttr.valorEvaluado
                             : false;
                     semantica.iniciarRamificacion(cond);
@@ -363,4 +363,14 @@ public class AnalizadorSintactico {
     public List<String> getMensajes() {
         return semantica.acciones.getListaMensajes();
     }
+
+    private Atributos buscarUltimoBool() {
+    for (int i = pilaSemantica.size() - 1; i >= 0; i--) {
+        Atributos a = pilaSemantica.get(i);
+        if ("bool".equals(a.tipo) && a.valorEvaluado instanceof Boolean) {
+            return a;
+        }
+    }
+    return null;
+}
 }

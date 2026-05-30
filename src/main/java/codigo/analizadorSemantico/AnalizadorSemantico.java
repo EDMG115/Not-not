@@ -11,8 +11,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
-import java.util.ArrayDeque;
-import java.util.Deque;
 
 public class AnalizadorSemantico {
 
@@ -33,6 +31,11 @@ public class AnalizadorSemantico {
     public void salirAmbito() {
         tablaGlobal.salirBloque();
     }
+
+    public boolean ramaActiva() {
+    if (pilaCondicionRama.isEmpty()) return true; // fuera de condicional: siempre activa
+    return pilaCondicionRama.peek();
+}
 
     // ── Ámbitos de ramas condicionales ───────────────────────────────────────
     // Cada D (DONDE … SINO) tiene su propia entrada en la pila para saber si
@@ -86,6 +89,7 @@ public class AnalizadorSemantico {
     }
 
     public AnalizadorSemantico() {
+
         try {
             ObjectMapper mapper = new ObjectMapper();
             Map<String, List<List<String>>> gramatica = mapper.readValue(
@@ -115,7 +119,7 @@ public class AnalizadorSemantico {
             System.out
                     .println(i + ": " + producciones.get(i).getIzquierda() + " → " + producciones.get(i).getDerecha());
         }
-
+        acciones.setSemantico(this);
     }
 
     private InputStream abrirGramatica() throws IOException {

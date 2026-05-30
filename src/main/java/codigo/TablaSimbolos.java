@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Stack;
 
+import codigo.analizadorSemantico.Atributos;
+
 /**
  *
  * @author edwin
@@ -117,6 +119,7 @@ public class TablaSimbolos {
         public int linea;
         public int columna;
         public boolean inicializada;
+        public Atributos nodoRetorno;
 
         public Simbolo(String nombre, String tipo, Object valor, String rol,
                        List<String> params, List<String> paramNombres, String ret_tipo,
