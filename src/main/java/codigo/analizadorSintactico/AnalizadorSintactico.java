@@ -206,9 +206,9 @@ public class AnalizadorSintactico {
                     semantica.entrarAmbito();
                     bloquesConAmbito.push("METODO");
                 } else if (abreCondicion) {
-                    // P está dos posiciones bajo el tope en pilaSemantica (] está en el tope)
-                    Atributos condAttr = (pilaSemantica.size() >= 2)
-                            ? pilaSemantica.get(pilaSemantica.size() - 2)
+                    // Tras apilar {: [top]='{', [top-1]=']', [top-2]=P (con valorEvaluado)
+                    Atributos condAttr = (pilaSemantica.size() >= 3)
+                            ? pilaSemantica.get(pilaSemantica.size() - 3)
                             : new Atributos();
                     boolean cond = (condAttr.valorEvaluado instanceof Boolean)
                             ? (Boolean) condAttr.valorEvaluado

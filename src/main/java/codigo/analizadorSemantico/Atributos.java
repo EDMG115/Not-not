@@ -69,7 +69,7 @@ public class Atributos {
         String aux = "----Atributos--- \n" +
                 "Tipo: " + this.tipo + "\n" +
                 "Valor: " + this.valor + "\n" +
-                "Valor Evaluado: "+this.valorEvaluado+"\n"+
+                "Valor Evaluado: " + this.valorEvaluado + "\n" +
                 "Columna: " + this.columna + "\n" +
                 "-----------------------";
         return aux;
