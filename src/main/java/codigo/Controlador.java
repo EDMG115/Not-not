@@ -69,12 +69,25 @@ public class Controlador {
             String codigoEjemplo = """
                     INICIO {
 
-                    INCLUYE {'archivo', 'libreria', 'sistema'}
+                    INCLUYE {'archivo', 'libreria', 'ejemplo'}
 
                     #-
-                    comentario
-                    multilinea
-                    de prueba
+                    Para visualizar 
+                    los errores 
+                    pasar el 
+                    mouse por encima
+                    -#
+                    #-
+                    Para visualizar 
+                    proceso lexico 
+                    pulsar boton 
+                    ver tabla de simbolos 
+                    -#
+                    #-
+                    Para visualizar 
+                    proceso sintactico 
+                    pulsar boton 
+                    ver tabla de comprobacion
                     -#
 
                     #- variables y asignaciones -#
@@ -85,12 +98,18 @@ public class Controlador {
                     _CAD: 'texto';
                     _null: null;
 
+                    SPIFF('Escribiendo el valor de A:');
+                    SPIFF(_A);
+
                     #- operaciones aritmeticas -#
                     _SUMA: _A + _B;
                     _RESTA: _A - _C;
                     _MULT: _A * _B;
                     _DIV: _B / _C;
                     _COMPLEJO: (_A + _B) * (_C - 2);
+
+                    SPIFF('Escribiendo el valor de SUMA:');
+                    SPIFF(_SUMA);
 
                     #- operaciones relacionales -#
                     _REL1: _A < _B;
@@ -99,7 +118,8 @@ public class Controlador {
                     _REL4: _B >= _A;
                     _REL5: _A = _A;
 
-
+                    SPIFF('Escribiendo el valor de REL1:');
+                    SPIFF(_REL1);
                     #- operaciones logicas -#
                     _LOG1: true AND false;
                     _LOG2: true OR false;
@@ -107,15 +127,20 @@ public class Controlador {
                     _LOG4: (_A < _B) AND (_B > _C);
                     _LOG5: (_A = _A) OR false;
 
+                    SPIFF('Escribiendo el valor de');
+                    SPIFF(_LOG1);
+
                     #- metodo sin parametros -#
                     SALUDO_(){
                        _TMP: 100;
                        SEND _TMP;
                     }
 
+                    SPIFF('Escribiendo el valor de Saludo');
+                    SPIFF(SALUDO_());
+
                     #- metodo con parametros y condicionales -#
-                    PROCESAR_(_A, _B) {
-                        _X: _A + _B;
+                    PROCESAR_() {
 
                         DONDE[_A < _B]{
                             _RES: _A + _B;
@@ -130,15 +155,15 @@ public class Controlador {
                         SEND _RES;
                     }
 
-                    #- llamadas a funciones -#
-                    SALUDO_();
-                    PROCESAR_(_A, _B);
-
-                    _RESULTADO: PROCESAR_(5, 10);
+                    SPIFF('Escribiendo el valor de Procesar:');
+                    SPIFF(PROCESAR_());
 
                     #- expresiones complejas -#
                     _FINAL: ((_A + _B) * (_C + 3)) / 2;
                     _CHECK: NOT ((_A > _B) OR false);
+
+                    SPIFF('Escribiendo el valor FINAL');
+                    SPIFF(_FINAL);
 
                     } FIN
                     """;
