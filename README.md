@@ -101,6 +101,3 @@ src/main/java/
     └── errores/                # Error catalog and error manager
 ```
 
-## Author
-
-**Edwin David Morales Guevara** ([EDMG115](https://github.com/EDMG115))
