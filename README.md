@@ -1,49 +1,49 @@
 # Not-not
 
-Lenguaje de programación educativo con editor integrado, hecho en **Java** con **Swing** como proyecto de Lenguajes y Autómatas II.
+An educational programming language with a built-in editor, written in **Java** with **Swing** as a project for the course *Lenguajes y Autómatas II* (Languages and Automata II).
 
-## Características
+## Features
 
-- Editor con números de línea, coloreado de sintaxis y tamaño de letra ajustable.
-- Análisis léxico en vivo mientras escribes.
-- Análisis sintáctico y semántico al ejecutar.
-- Errores marcados en el código, con explicación al pasar el cursor.
-- Tabla de símbolos (tokens) y tabla de comprobación sintáctica.
-- Consola de salida y código de ejemplo incluido.
+- Editor with line numbers, syntax highlighting and adjustable font size.
+- Live lexical analysis as you type.
+- Syntax and semantic analysis when you run the code.
+- Errors are marked in the code, with an explanation when you hover over them.
+- Symbol table (tokens) and syntax-check table.
+- Output console and a built-in example program.
 
-## Requisitos
+## Requirements
 
-- [JDK](https://adoptium.net/) 20 o superior
-- [Apache Maven](https://maven.apache.org/download.cgi) 3.8 o superior
+- [JDK](https://adoptium.net/) 20 or later
+- [Apache Maven](https://maven.apache.org/download.cgi) 3.8 or later
 - Git
 
-## Instalación
+## Installation
 
-1. Clona el repositorio:
+1. Clone the repository:
 
    ```bash
    git clone https://github.com/EDMG115/LyAII-Proyecto.git
    cd LyAII-Proyecto
    ```
 
-2. Comprueba las versiones:
+2. Check your versions:
 
    ```bash
    java -version
    mvn -version
    ```
 
-3. Compila y ejecuta:
+3. Build and run:
 
    ```bash
    mvn compile exec:java "-Dexec.mainClass=Principal"
    ```
 
-También puedes abrir la carpeta como proyecto Maven en **NetBeans** y ejecutar `Principal.java`.
+You can also open the folder as a Maven project in **NetBeans** and run `Principal.java`.
 
-## El lenguaje
+## The language
 
-Todo programa va entre `INICIO {` y `} FIN`.
+Every program goes between `INICIO {` and `} FIN`.
 
 ```text
 INICIO {
@@ -51,7 +51,7 @@ INICIO {
     _A: 10;
     _B: 20;
 
-    #- Método con condicional -#
+    #- Method with a conditional -#
     MAYOR_() {
         DONDE[_A > _B]{
             _RES: _A;
@@ -61,40 +61,46 @@ INICIO {
         SEND _RES;
     }
 
-    SPIFF('El mayor es:');
+    SPIFF('The larger one is:');
     SPIFF(MAYOR_());
 } FIN
 ```
 
-| Elemento | Sintaxis |
+| Element | Syntax |
 |---|---|
-| Variable | Empieza con `_`: `_TOTAL: 5;` |
-| Método | Termina con `_`: `SALUDO_(){ ... SEND valor; }` |
-| Imprimir | `SPIFF(valor);` |
-| Condicional | `DONDE[...]{ } ENCASO[...]{ } SINO { }` (`SINO` es obligatorio) |
-| Retorno | `SEND valor;` |
-| Inclusiones | `INCLUYE {'archivo', 'libreria'}` |
-| Comentario | `#- texto -#` |
-| Tipos de valor | Números, cadenas (`'texto'`), `true`, `false`, `null` |
-| Aritméticos | `+` `-` `*` `/` |
-| Relacionales | `<` `>` `<=` `>=` `=` |
-| Lógicos | `AND` `OR` `NOT` |
+| Variable | Starts with `_`: `_TOTAL: 5;` |
+| Method | Ends with `_`: `SALUDO_(){ ... SEND value; }` |
+| Print | `SPIFF(value);` |
+| Conditional | `DONDE[...]{ } ENCASO[...]{ } SINO { }` (`SINO` is required) |
+| Return | `SEND value;` |
+| Includes | `INCLUYE {'file', 'library'}` |
+| Comment | `#- text -#` |
+| Value types | Numbers, strings (`'text'`), `true`, `false`, `null` |
+| Arithmetic | `+` `-` `*` `/` |
+| Relational | `<` `>` `<=` `>=` `=` |
+| Logical | `AND` `OR` `NOT` |
 
-## Estructura
+The keywords are Spanish: `INICIO` (start), `FIN` (end), `INCLUYE` (include), `SEND` (return), `DONDE` (if), `ENCASO` (else if), `SINO` (else) and `SPIFF` (print).
+
+## Documentation
+
+The [`src/docs`](src/docs/README.md) folder contains the user manual, the grammar, the SLR analysis (FIRST and FOLLOW sets, transition table) and an annotated example program. The PDFs in that folder are in Spanish.
+
+## Structure
 
 ```text
 src/main/java/
-├── Principal.java              # Punto de entrada
-├── vista/Ventana.java          # Interfaz gráfica
+├── Principal.java              # Entry point
+├── vista/Ventana.java          # Graphical interface
 └── codigo/
-    ├── Controlador.java        # Une la interfaz con el compilador
+    ├── Controlador.java        # Connects the interface to the compiler
     ├── TablaSimbolos.java
-    ├── analizadorLexico/
-    ├── analizadorSintactico/   # Tabla de transiciones (JSON)
-    ├── analizadorSemantico/    # Gramática y acciones semánticas
-    └── errores/                # Catálogo y gestor de errores
+    ├── analizadorLexico/       # Lexical analyzer
+    ├── analizadorSintactico/   # Syntax analyzer and transition table (JSON)
+    ├── analizadorSemantico/    # Grammar and semantic actions
+    └── errores/                # Error catalog and error manager
 ```
 
-## Autor
+## Author
 
 **Edwin David Morales Guevara** ([EDMG115](https://github.com/EDMG115))
