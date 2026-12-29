@@ -101,3 +101,7 @@ src/main/java/
     └── errores/                # Error catalog and error manager
 ```
 
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
